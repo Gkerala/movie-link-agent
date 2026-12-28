@@ -241,7 +241,7 @@ flowchart TD
 | Ben Shneiderman ([The Eyes Have It, 1996](https://webspace.science.uu.nl/~telea001/uploads/VACourse/Shneiderman96.pdf), 과제 정의 부분을 읽음) | 전체를 먼저 보여 주고, 상세는 고른 것만, 지나온 길은 되돌릴 수 있게 한다 | 누르면 그림 위 막대에 이어진 이름이 나오고, "←" 버튼으로 앞의 질문에 돌아간다 |
 | Frank van Ham·Adam Perer ([Search, Show Context, Expand on Demand, 2009](http://perer.org/papers/adamPerer-DOIGraphs-InfoVis2009.pdf), 관련 단락을 읽음) | 큰 그래프는 검색으로 시작해 주변을 보고 원하는 쪽으로 넓힌다 | 이름 목록과 "그림에서 찾기" 칸, 여러 편을 함께한 사람은 큰 점과 굵은 이름 |
 | Nielsen Norman Group ([문맥 메뉴 지침](https://www.nngroup.com/articles/contextual-menus-guidelines/)) | 숨은 메뉴에만 있는 기능을 두지 않는다 | 오른쪽 버튼 메뉴의 항목을 모두 화면에 보이는 버튼으로도 둔다 |
-| Bret Victor ([Magic Ink](https://worrydream.com/MagicInk/), 앞부분만 읽음) | 조작하기 전에 읽을 수 있게 한다 | 화면 크기에 맞춰 한 줄이나 두 줄로 놓아 글자를 키운다. 노트북 화면에서 송강호 그래프의 이름이 약 7~9픽셀에서 13픽셀로 커졌다 |
+| Bret Victor ([Magic Ink](https://worrydream.com/MagicInk/), 앞부분만 읽음) | 조작하기 전에 읽을 수 있게 한다 | 화면 크기에 맞춰 한 줄이나 두 줄로 놓아 글자를 키운다. 창 높이 910픽셀의 공개 데모에서 송강호 그래프의 이름이 약 9픽셀에서 13픽셀로 커졌다 |
 
 파랑과 빨강은 색각 이상이 있어도 구분되는지 검사 도구로 확인했다. 첫 화면에는 송강호 그래프를 미리 보여 주는데, LLM을 부르지 않으므로 비용이 들지 않는다.
 
