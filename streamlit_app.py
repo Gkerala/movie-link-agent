@@ -4,6 +4,7 @@
 누가 쓰든 배포한 사람의 API 키로 요금이 나가므로 횟수를 제한한다.
 """
 import json
+import os
 from datetime import date
 
 import streamlit as st
@@ -65,6 +66,9 @@ if go or st.session_state.pop("go", False):
     question = st.session_state.question.strip()
     if len(question) < 2:
         st.error("질문은 2자에서 200자 사이로 적어 주세요.")
+        st.stop()
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        st.error('API 키가 보이지 않습니다. 앱 설정의 Secrets에 ANTHROPIC_API_KEY = "키" 형식으로 넣어 주세요.')
         st.stop()
     with st.spinner("길을 찾는 중입니다."):
         found = answer(question, schema)

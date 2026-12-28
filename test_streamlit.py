@@ -2,6 +2,7 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import agent
 import app
 
 FAKE = {"status": "ok", "answer": "답</script>", "answer_by": "llm", "steps": 1, "path_count": 1, "more": False, "triples": [], "picture": None}
@@ -11,6 +12,7 @@ FAKE = {"status": "ok", "answer": "답</script>", "answer_by": "llm", "steps": 1
 def screen(monkeypatch):
     import streamlit as st
     st.cache_resource.clear()
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     calls = []
     monkeypatch.setattr(app, "answer", lambda body: calls.append(body.question) or FAKE)
     return AppTest.from_file("streamlit_app.py", default_timeout=30).run(), calls
@@ -37,3 +39,13 @@ def test_example_button_asks_at_once_and_short_question_is_refused(screen):
     assert calls == ["송강호와 김민희는 몇 단계로 이어져?"]
     at = ask(at, "가")
     assert len(calls) == 1 and "2자" in at.error[0].value
+
+
+def test_missing_key_shows_guide_and_key_added_later_works(screen, monkeypatch):
+    at, calls = screen
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    at = ask(at, "질문 하나")
+    assert not calls and "Secrets" in at.error[0].value and not at.exception
+    agent.client()
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "later")
+    assert agent.client().api_key == "later"

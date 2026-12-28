@@ -74,8 +74,8 @@ def movie_graph(schema: str):
     return gr.load(schema)
 
 
-@lru_cache(maxsize=1)
 def client() -> anthropic.Anthropic:
+    # 저장해 두지 않는다. 키를 넣기 전에 만든 연결이 남으면 키를 넣어도 계속 실패한다
     return anthropic.Anthropic(timeout=60)
 
 
