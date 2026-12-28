@@ -162,6 +162,8 @@ flowchart TD
 
 ## 7. 데모와 회고
 
+**인터넷 데모:** https://movie-link-agent.streamlit.app (Streamlit Community Cloud, 로그인 없이 접속)
+
 ![연결된 두 사람](output/demo_after.png)
 
 왼쪽 파란색은 첫 사람의 그래프, 오른쪽 주황색은 둘째 사람의 그래프이고, 굵은 선이 두 그래프가 만나는 길이다. 아래 표에는 조회한 삼중항과 원문 인용문이 나온다. 화면에서 바꾸기 전 그래프를 골라 같은 질문을 비교할 수 있다.
