@@ -9,11 +9,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import build_graph as gr
-from agent import SHOWN_PATHS, ask, info_graph, label, movie_graph
+from agent import ask, info_graph, label, movie_graph
 
 HERE = Path(__file__).parent
-SIDE_NODES = 9   # 양쪽에 보여 줄, 길 밖의 이웃 수
-CARD_NAMES = 5   # 정보 칸 한 줄에 적는 이름 수
 app = FastAPI(title="영화인 연결 고리")
 
 
@@ -25,7 +23,7 @@ class Ask(BaseModel):
 
 def side(g: nx.Graph, end: str, used: set[str]) -> list[str]:
     """그 사람에게 바로 붙은 노드 가운데 길에 없는 것. 연결이 많은 것부터."""
-    return sorted((n for n in g[end] if n not in used), key=lambda n: (-g.degree(n), n))[:SIDE_NODES]
+    return sorted((n for n in g[end] if n not in used), key=lambda n: (-g.degree(n), n))
 
 
 def picture(g: nx.Graph, ends: list[str], paths: list[list[str]]) -> dict:
@@ -36,15 +34,16 @@ def picture(g: nx.Graph, ends: list[str], paths: list[list[str]]) -> dict:
     left = side(g, ends[0], set(column))
     right = side(g, ends[1], set(column) | set(left))
     on_path = {frozenset(e) for p in paths for e in pairwise(p)}
+    main = {frozenset(e) for p in paths[:1] for e in pairwise(p)}   # 답에 적은 길
     nodes = [{"id": n, "label": label(g, n), "kind": g.nodes[n]["kind"], "column": column.get(n),
               "side": "left" if n in left else "right" if n in right else None} for n in [*column, *left, *right]]
-    edges = [{"a": a, "b": b, "path": frozenset((a, b)) in on_path}
+    edges = [{"a": a, "b": b, "path": frozenset((a, b)) in on_path, "main": frozenset((a, b)) in main}
              for a, b in [*(tuple(e) for e in on_path), *((ends[0], n) for n in left), *((ends[1], n) for n in right)]]
     return {"nodes": nodes, "edges": edges, "columns": len(paths[0]) if paths else 2, "joined": bool(paths)}
 
 
 def picture_one(g: nx.Graph, me: str, result: dict) -> dict:
-    """가운데는 물은 사람(ring 0), 안쪽 고리는 그 사람의 영화 등(1), 바깥 고리는 함께한 사람(2)."""
+    """가운데는 물은 사람(ring 0), 그 옆은 그 사람의 영화 등(1), 바깥은 함께한 사람(2)."""
     edges = result["edges"]
     ring = {me: 0} | {b: 1 for a, b in edges if a == me}
     ring |= {a: 2 for a, _ in edges if a != me}
@@ -74,8 +73,7 @@ def card(schema: str, n: str) -> dict:
         near = [m for m in info[n] if relation in info.edges[n, m]["relations"]]
         near.sort(key=lambda m: (-len(info.edges[n, m]["evidence"]), m))   # 근거가 많은 것부터
         if near:
-            more = f" 외 {len(near) - CARD_NAMES}개" if len(near) > CARD_NAMES else ""
-            lines.append([gr.ROLE[relation], ", ".join(info.nodes[m]["name"] for m in near[:CARD_NAMES]) + more])
+            lines.append([gr.ROLE[relation], ", ".join(info.nodes[m]["name"] for m in near)])
     return {"name": label(info, n), "kind": n[0], "lines": lines}
 
 
@@ -92,7 +90,7 @@ def answer(body: Ask) -> dict:
         drawn = picture_one(g, s["ends"][0], result) if result["edges"] else None
     else:
         show = s.get("intent") == "connect" and len(s.get("ends", [])) == 2 and s["ends"][0] != s["ends"][1]
-        drawn = picture(g, s["ends"], result.get("paths", [])[:SHOWN_PATHS]) if show else None
+        drawn = picture(g, s["ends"], result.get("paths", [])) if show else None
     first = (result.get("paths") or [[]])[0]
     about = [*s.get("ends", []), *(n for n in first if n[0] == "f")]   # 물은 대상과 첫 길의 영화
     return {"status": s["status"], "answer": s["answer"], "answer_by": s["answer_by"], "steps": result.get("steps"),

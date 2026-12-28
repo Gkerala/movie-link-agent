@@ -217,7 +217,7 @@ flowchart TD
 
 ![길 없음](output/demo_no_path.png)
 
-**한 사람만 물었을 때.** "송강호"처럼 이름 하나만 넣으면 그 사람을 가운데 두고 안쪽에 영화, 바깥쪽에 함께한 사람을 그린다. 개수는 코드가 전부 세고, 그림에는 여러 번 함께한 사람과 그 영화를 먼저 넣는다. 몇 개 가운데 몇 개를 그렸는지 화면에 적는다. 이 기능을 넣은 뒤 확인 문항 10개를 전후 그래프에 다시 돌렸고, 끝난 상태와 단계 수, 첫 번째 길이 모두 전과 같았다.
+**한 사람만 물었을 때.** "송강호"처럼 이름 하나만 넣으면 그 사람을 가운데 두고 안쪽에 영화, 바깥쪽에 함께한 사람을 그린다. 개수는 코드가 전부 세고, 그림에는 문서에 있는 영화와 함께한 사람을 하나도 빼지 않고 넣는다. 황정민은 영화 49편과 사람 95명이 모두 나온다. 처음에는 영화 10편과 사람 14명까지만 그렸는데, 빠진 영화가 많아 보인다는 의견을 받고 상한을 없앴다. 두 사람을 이은 그림도 가장 짧은 길과 두 사람의 이웃을 모두 그리고, 답에 적은 길만 굵게 표시한다. 이 기능을 넣은 뒤 확인 문항 10개를 전후 그래프에 다시 돌렸고, 끝난 상태와 단계 수, 첫 번째 길이 모두 전과 같았다.
 
 ![한 사람을 가운데 둔 그래프](output/demo_person.png)
 
@@ -229,8 +229,8 @@ flowchart TD
 
 | 참고한 사람 | 가져온 원칙 | 이 화면에 적용한 것 |
 |---|---|---|
-| Nadieh Bremer ([별자리 작업](https://www.visualcinnamon.com/portfolio/royal-constellations), [기여자 네트워크](https://www.visualcinnamon.com/2025/01/github-top-contributor-network/)) | 곡선과 굵기로 중요한 연결을 구분하고, 고른 노드의 이웃만 남긴다 | 길은 굵은 곡선, 나머지는 가는 곡선. 마우스를 올리거나 키보드로 고르면 이웃만 진하게 보인다 |
-| Giorgia Lupi ([Data Humanism](http://giorgialupi.com/data-humanism-my-manifesto-for-a-new-data-wold)) | 맥락과 불확실함을 숨기지 않는다 | 몇 개 가운데 몇 개를 그렸는지, 인용문이 없는 근거는 무엇인지 화면에 적는다 |
+| Nadieh Bremer ([별자리 작업](https://www.visualcinnamon.com/portfolio/royal-constellations), [기여자 네트워크](https://www.visualcinnamon.com/2025/01/github-top-contributor-network/)) | 곡선과 굵기로 중요한 연결을 구분하고, 고른 노드의 이웃만 남긴다 | 답에 적은 길은 굵은 곡선, 나머지는 가는 곡선. 마우스를 올리거나 키보드로 고르면 이웃만 진하게 보인다 |
+| Giorgia Lupi ([Data Humanism](http://giorgialupi.com/data-humanism-my-manifesto-for-a-new-data-wold)) | 맥락과 불확실함을 숨기지 않는다 | 문서에서 찾은 영화와 사람을 빼지 않고 그리고, 인용문이 없는 근거는 무엇인지 화면에 적는다 |
 | Karri Saarinen과 Linear 팀 ([화면 개편 글](https://linear.app/now/behind-the-latest-design-refresh)) | 주변 요소를 눌러 본문을 앞세운다 | 카드 테두리를 없애고, 답과 그림만 크게 보인다 |
 | Saul Bass ([해설 글](https://www.smashingmagazine.com/2021/02/saul-bass-teach-web-design/), 2차 자료) | 적은 색, 큰 글자, 단순한 도형 | 검정·흰색·파랑·빨강에 회색만 쓰고, 단계 수를 가장 크게 적는다 |
 | Edward Tufte (원문을 읽지 못해 검색 요약으로만 확인) | 이름을 그림에 직접 적는다 | 영화 제목과 사람 이름을 노드 안이나 옆에 적는다 |

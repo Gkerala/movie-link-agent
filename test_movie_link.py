@@ -139,6 +139,20 @@ def test_one_person_is_drawn_with_films_and_partners(monkeypatch):
     assert ("p:가", "a:큰상") in r["result"]["edges"] and "1개" in r["answer"]
 
 
+def test_nothing_is_left_out_of_the_picture(monkeypatch):
+    rows = [row("가", f"영화{i}") for i in range(60)] + [row(f"사람{i}", "영화0") for i in range(150)]
+    g = build(rows, {}, "after")
+    monkeypatch.setattr(agent, "movie_graph", lambda schema: g)
+    s = {"intent": "person", "people": ["가"], "avoid_people": [], "avoid_films": [], "status": "ok", "schema": "after"}
+    r = agent.around(s | agent.lookup(s))
+    rings = [n["ring"] for n in app.picture_one(g, "p:가", r["result"])["nodes"]]
+    assert (rings.count(1), rings.count(2), len(r["triples"])) == (60, 150, 210)
+    rows = [row(who, f"영화{i}") for i in range(40) for who in ("가", "나")] + [row("가", f"혼자{i}") for i in range(30)]
+    g = build(rows, {}, "after")
+    paths = connect(g, "p:가", "p:나")["paths"]
+    assert len(paths) == 40 and len(app.picture(g, ["p:가", "p:나"], paths)["nodes"]) == 72
+
+
 def test_picked_people_skip_question_reading(monkeypatch):
     use_graph(monkeypatch)
     monkeypatch.setattr(agent, "client", lambda: 1 / 0)   # LLM을 부르면 실패한다

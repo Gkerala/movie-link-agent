@@ -23,7 +23,6 @@ from extract import key, key_text
 
 load_dotenv(Path(__file__).parent / ".env")
 MODEL = "claude-opus-5-6"
-SHOWN_FILMS, SHOWN_OTHERS, SHOWN_PEOPLE = 10, 4, 14   # 한 사람 둘레를 그릴 때 보여 주는 수
 SHOWN_PATHS = 3   # 답을 쓸 때 LLM에 보여 주는 길의 수
 MIN_NAME = 3      # 답 검사에서 이보다 짧은 이름은 일반 단어와 겹쳐서 보지 않는다
 
@@ -181,15 +180,13 @@ def around(s: State) -> dict:
     """한 사람과 바로 붙은 영화, 그 영화를 함께한 사람을 모은다. 개수와 이름은 코드가 세므로 LLM을 부르지 않는다."""
     g, me = movie_graph(s["schema"]), s["ends"][0]
     found = gr.around(g, me, tuple(s["avoid"]))
-    films, others = found["films"], found["others"][:SHOWN_OTHERS]
-    shown = films[:SHOWN_FILMS - len(others)]
-    people = [n for n, _ in found["people"] if any(g.has_edge(n, f) for f in shown)][:SHOWN_PEOPLE]
-    edges = [(me, n) for n in shown + others] + [(n, f) for n in people for f in shown if g.has_edge(n, f)]
+    films, others = found["films"], found["others"]
+    edges = [(me, n) for n in films + others] + [(n, f) for n, _ in found["people"] for f in films if g.has_edge(n, f)]
     text = f"문서 80건에서 {label(g, me)}의 영화 {len(films)}편과 함께한 사람 {len(found['people'])}명을 찾았습니다."
     if found["people"]:
         text += " 가장 많이 함께한 사람은 " + ", ".join(f"{label(g, n)}({c}편)" for n, c in found["people"][:3]) + "입니다."
     if others:
-        text += f" 이 그래프에서는 상처럼 영화가 아닌 것 {len(found['others'])}개와도 이어져 있습니다."
+        text += f" 이 그래프에서는 상처럼 영화가 아닌 것 {len(others)}개와도 이어져 있습니다."
     return {"result": {"edges": edges, "film_count": len(films), "people_count": len(found["people"])},
             "triples": triples_of(g, edges), "answer": text, "answer_by": "template"}
 
@@ -198,7 +195,7 @@ def search(s: State) -> dict:
     g = movie_graph(s["schema"])
     result = gr.connect(g, *s["ends"], tuple(s["avoid"]))
     if result["steps"]:
-        edges = dict.fromkeys(e for p in result["paths"][:SHOWN_PATHS] for e in pairwise(p))
+        edges = dict.fromkeys(e for p in result["paths"] for e in pairwise(p))
         return {"result": result, "triples": triples_of(g, edges)}
     a, b = (label(g, n) for n in s["ends"])
     if result["steps"] == 0:

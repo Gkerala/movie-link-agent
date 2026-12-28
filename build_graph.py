@@ -24,7 +24,7 @@ PREBUILT = HERE / "data/raw/triples_prebuilt.json"
 PREBUILT_URL = "https://raw.githubusercontent.com/88chacha/cinephile-agent-data/main/data/prebuilt/triples_gpt-5.6-luna.json"
 QUOTED = HERE / "data/triples.json"   # extract.py가 근거 인용문과 함께 다시 뽑은 연출·출연 관계
 YEAR_GAP = 2     # 제목이 같아도 개봉 연도가 이보다 크게 벌어지면 다른 영화로 본다
-MAX_PATHS = 30   # 최단 경로가 아주 많을 때 읽어 올 상한
+MAX_PATHS = 300  # 최단 경로를 읽어 올 상한. 무작위로 고른 두 사람 700여 쌍에서는 많아야 114개였다
 KIND = {"Person": "p", "Film": "f", "Award": "a", "Genre": "g", "Theme": "t", "Location": "l", "Organization": "o"}
 ROLE = {"DIRECTED": "연출", "ACTED_IN": "출연", "WON_AWARD": "수상", "HAS_GENRE": "장르", "HAS_THEME": "소재",
         "SET_IN": "배경", "PRODUCED_OR_DISTRIBUTED_BY": "제작·배급"}
