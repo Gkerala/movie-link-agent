@@ -133,7 +133,11 @@ def test_one_person_is_drawn_with_films_and_partners(monkeypatch):
     p = app.picture_one(agent.movie_graph("after"), "p:나", r["result"])
     assert {n["id"]: n["ring"] for n in p["nodes"]} == {"p:나": 0, "f:갑": 1, "f:을": 1, "p:가": 2, "p:다": 2}
     s = q | {"schema": "after", "people": ["나"], "avoid_people": ["가"]}
-    assert "1명" in agent.around(s | agent.lookup(s))["answer"]
+    r = agent.around(s | agent.lookup(s))
+    assert "1명" in r["answer"] and r["result"]["alone_count"] == 0   # 빼 달라고 한 사람은 문서에 없는 것이 아니다
+    s = q | {"schema": "after", "people": ["라"]}
+    r = agent.around(s | agent.lookup(s))["result"]
+    assert r["alone_count"] == 1 and app.picture_one(agent.movie_graph("after"), "p:라", r)["alone_count"] == 1
     s = q | {"schema": "before", "people": ["가"]}
     r = agent.around(s | agent.lookup(s))
     assert ("p:가", "a:큰상") in r["result"]["edges"] and "1개" in r["answer"]

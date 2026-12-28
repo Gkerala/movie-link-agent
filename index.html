@@ -440,7 +440,7 @@ function show(d) {
     $("title").textContent = p.center ? "함께한 영화와 사람" : p.joined ? "두 사람이 이어지는 길" : "두 사람의 주변 그래프";
     legend(p.center ? [["p", "a", p.center], ["f", "path", "출연·연출한 영화"], ["p", "b", "함께한 사람"]]
       : [["p", "a", "시작"], ["p", "b", "도착"], ...(p.joined ? [["l", "path", "잇는 길"], ["f", "path", "영화"]] : [])]);
-    if (p.center) $("meta").textContent = "문서에 있는 영화와 함께한 사람을 모두 그렸습니다. 두 편 이상 함께한 사람은 점이 크고 이름이 굵습니다.";
+    if (p.center) $("meta").textContent = (p.alone_count ? `영화 ${p.film_count}편 가운데 ${p.alone_count}편은 문서에서 다른 출연자나 감독을 찾지 못해 함께한 사람을 알 수 없습니다. 혼자 만들거나 출연했다는 뜻은 아닙니다. ` : "") + "문서에 있는 영화와 함께한 사람을 모두 그렸습니다. 두 편 이상 함께한 사람은 점이 크고 이름이 굵습니다.";
     drawn = p;
     $("graph").hidden = false;
     fitBox();

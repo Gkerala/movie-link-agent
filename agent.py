@@ -177,12 +177,14 @@ def around(s: State) -> dict:
     found = gr.around(g, me, tuple(s["avoid"]))
     films, others = found["films"], found["others"]
     edges = [(me, n) for n in films + others] + [(n, f) for n, _ in found["people"] for f in films if g.has_edge(n, f)]
+    alone = [f for f in films if not any(n[0] == "p" and n != me for n in g[f])]   # 문서에 다른 사람이 없는 영화
     text = f"문서 80건에서 {label(g, me)}의 영화 {len(films)}편과 함께한 사람 {len(found['people'])}명을 찾았습니다."
     if found["people"]:
         text += " 가장 많이 함께한 사람은 " + ", ".join(f"{label(g, n)}({c}편)" for n, c in found["people"][:3]) + "입니다."
     if others:
         text += f" 이 그래프에서는 상처럼 영화가 아닌 것 {len(others)}개와도 이어져 있습니다."
-    return {"result": {"edges": edges, "film_count": len(films), "people_count": len(found["people"])},
+    return {"result": {"edges": edges, "film_count": len(films), "people_count": len(found["people"]),
+                       "alone_count": len(alone)},
             "triples": triples_of(g, edges), "answer": text, "answer_by": "template"}
 
 

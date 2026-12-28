@@ -53,6 +53,7 @@ def picture_one(g: nx.Graph, me: str, result: dict) -> dict:
         order.append(max((n for n in inner if n not in order), key=lambda n: len(people[n] & people[order[-1]])))
     nodes = [me, *order, *(n for n in ring if ring[n] == 2)]
     return {"center": g.nodes[me]["name"], "film_count": result["film_count"], "people_count": result["people_count"],
+            "alone_count": result["alone_count"],
             "nodes": [{"id": n, "label": label(g, n), "kind": g.nodes[n]["kind"], "ring": ring[n]} for n in nodes],
             "edges": [{"a": a, "b": b} for a, b in edges]}
 
