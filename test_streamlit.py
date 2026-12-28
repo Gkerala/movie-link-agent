@@ -1,11 +1,15 @@
 """공개 화면 검사. LLM을 부르지 않는다."""
+import sys
+import types
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
 import agent
 import app
 
-FAKE = {"status": "ok", "answer": "답</script>", "answer_by": "llm", "steps": 1, "path_count": 1, "more": False, "triples": [], "picture": None,
+FAKE = {"status": "ok", "answer": "답</script>", "answer_by": "llm", "steps": 1, "path_count": 1, "more": False,
+        "triples": [{"h": "가", "relation": "ACTED_IN", "t": "〈나〉", "details": [], "quote": "<i>원문</i>", "source": "가"}], "picture": None,
         "cards": [{"name": "〈가*나〉", "kind": "f", "lines": [["장르", "<b>공포</b>"]]}]}
 
 
@@ -35,6 +39,17 @@ def test_same_question_is_not_paid_twice_and_limit_stops_calls(screen):
     assert len(calls) == 20 and not at.error and not at.exception
     at = ask(at, "새 질문")
     assert len(calls) == 20 and "한도" in at.error[0].value
+
+
+def test_answers_made_by_old_code_are_thrown_away(screen, monkeypatch):
+    at, calls = screen
+    at = ask(at, "황정민")
+    new = types.ModuleType("app")   # 새 코드를 올리면 app이 새 모듈로 바뀐다
+    new.__dict__.update(vars(app))
+    monkeypatch.setitem(sys.modules, "app", new)
+    at = ask(at, "황정민")
+    at = ask(at, "황정민")
+    assert calls == ["황정민", "황정민"] and not at.exception
 
 
 def test_example_button_asks_at_once_and_short_question_is_refused(screen):
@@ -77,3 +92,4 @@ def test_panel_holds_input_and_facts_as_plain_text(screen):
     at, _ = screen
     assert at.sidebar.text_input(key="question") and at.sidebar.radio[0].value == "plus"
     assert any("&lt;b&gt;공포" in h.proto.body for h in at.sidebar.get("html"))
+    assert any("&lt;i&gt;원문" in h.proto.body and "출연" in h.proto.body for h in at.sidebar.get("html"))

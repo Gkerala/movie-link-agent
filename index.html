@@ -12,8 +12,8 @@
   --show:"Black Han Sans","Malgun Gothic",sans-serif;--text:"IBM Plex Sans KR","Malgun Gothic",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;word-break:keep-all;overflow-wrap:anywhere;background:var(--card);color:var(--ink);font:16px/1.6 var(--text)}
-main{display:grid;grid-template:"panel result" auto "cards result" 1fr/300px minmax(0,1fr);gap:28px 40px;max-width:1560px;margin:0 auto;padding:32px 28px 60px}
-#panel{grid-area:panel}#cards{grid-area:cards}#result{grid-area:result}
+main{display:grid;grid-template:"panel result" auto "proof result" auto "cards result" 1fr/300px minmax(0,1fr);gap:28px 40px;max-width:1560px;margin:0 auto;padding:32px 28px 60px}
+#panel{grid-area:panel}#cards{grid-area:cards}#result{grid-area:result}#proof{grid-area:proof}main.wide{display:block}main.wide>:not(#result){display:none}#fold{margin-bottom:14px}
 h1{font:400 38px/1.1 var(--show);margin:0 0 8px}p{margin:0}.dim{color:var(--dim);font-size:14.5px}
 form{display:flex;gap:8px;margin:20px 0 10px;flex-wrap:wrap}
 input[type=text]{flex:1 1 260px;min-width:0;padding:12px 14px;border:1px solid var(--edge);border-radius:4px;font:inherit;background:var(--card);color:var(--ink)}
@@ -32,17 +32,18 @@ section+section{margin-top:30px}
 h2{font:400 23px/1.3 var(--show);margin:0 0 8px}[hidden]{display:none!important}
 #legend{display:flex;gap:4px 20px;flex-wrap:wrap;font-size:14.5px}#legend span{display:flex;align-items:center;gap:7px}
 #legend i{width:14px;height:14px;background:var(--c)}#legend .p{border-radius:50%}#legend .f{width:24px}#legend .o{width:11px;height:11px;transform:rotate(45deg)}#legend .l{width:26px;height:5px}
-.scroll{overflow-x:auto;margin:8px 0}#proof .scroll{max-height:640px;overflow-y:auto}th{position:sticky;top:0;background:var(--card)}svg{display:block;width:100%;min-width:760px;height:auto}
+#svg{position:relative;margin:8px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden}svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}svg:active{cursor:grabbing}
+#zoom{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#zoom button,#fold{padding:5px 12px;font-size:14.5px}
 svg text{font:14.5px var(--text);fill:var(--ink)}
 svg text.big{font:400 25px var(--show)}svg text.small{font-size:13.5px;fill:var(--dim)}svg .film text{fill:#fff;font-weight:600;font-size:14px}svg .film text.year{font-weight:400;font-size:12px;fill:#d5d8dd}
 svg g,svg path{transition:opacity .15s}svg.near [data-n]:not(.on){opacity:.13}
 .person{cursor:pointer}.person:hover text,.person:focus text{text-decoration:underline}
 #picked{background:var(--soft);padding:10px 14px;border-radius:4px;margin-top:8px}
-table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:400;font-size:14px;color:var(--dim)}th,td{text-align:left;padding:10px 18px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}td:nth-child(-n+3){font-weight:600}td:first-child{white-space:nowrap}
+#proof{border-top:2px solid var(--ink);padding-top:10px}#proof summary{font:400 21px/1.3 var(--show)}#proof ul{list-style:none;margin:8px 0 0;padding:0;max-height:420px;overflow-y:auto;font-size:14.5px;line-height:1.5}#proof li{padding:8px 0;border-bottom:1px solid var(--line)}#proof b{display:block;font-weight:600}
 #menu{position:absolute;z-index:5;background:var(--card);border:1px solid var(--ink);border-radius:4px;padding:4px;box-shadow:0 8px 24px #0002;display:grid}
 #menu button{border:0;text-align:left;font-size:15px}#menu button:hover,#menu button:focus{background:var(--soft)}
-@media(max-width:900px){main{grid-template:"panel" auto "result" auto "cards" auto/minmax(0,1fr);padding:24px 18px 48px}}
-@media(max-width:640px){#big{font-size:56px}h1{font-size:36px}thead{display:none}tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}td{display:inline;border:0;padding:0 8px 0 0}td:last-child{display:block;padding-top:4px}}
+@media(max-width:900px){main{grid-template:"panel" auto "result" auto "proof" auto "cards" auto/minmax(0,1fr);padding:24px 18px 48px}}
+@media(max-width:640px){#big{font-size:56px}h1{font-size:36px}}
 @media(prefers-reduced-motion:reduce){svg g,svg path{transition:none}}
 </style>
 </head>
@@ -62,13 +63,14 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:400;font
 </fieldset>
 </div>
 <div id="result">
+<button type="button" id="fold" aria-expanded="true">« 패널 접기</button>
 <section id="out" hidden aria-live="polite"><p id="big"></p><div><p id="answer"></p><p class="dim" id="meta"></p></div></section>
-<section id="graph" hidden><h2 id="title"></h2><p id="legend"></p><div class="scroll" id="svg"></div>
-  <p class="dim">사람을 누르면 그 사람이 시작점이 됩니다. 오른쪽 버튼(휴대폰은 길게 누르기)을 누르면 연결 고리를 찾습니다.</p>
+<section id="graph" hidden><h2 id="title"></h2><p id="legend"></p><div id="svg"></div>
+  <div id="zoom"><button type="button" data-by="1.4">확대 +</button><button type="button" data-by="0.714">축소 −</button><button type="button" data-by="0">전체 보기</button></div>
+  <p class="dim">휠로 확대·축소하고 끌어서 옮깁니다(휴대폰은 두 손가락). 사람을 누르면 그 사람이 시작점이 됩니다. 오른쪽 버튼(휴대폰은 길게 누르기)을 누르면 연결 고리를 찾습니다.</p>
   <p id="picked" hidden></p></section>
-<section id="proof" hidden><h2 id="why"></h2><div class="scroll"><table>
-  <thead><tr><th>출발</th><th>관계</th><th>도착</th><th>위키백과 원문</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 </div>
+<details id="proof" open hidden><summary id="why"></summary><ul id="rows"></ul></details>
 <div id="cards"></div>
 </main>
 <div id="menu" role="menu" hidden></div>
@@ -76,6 +78,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:400;font
 const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
 const EXAMPLES = ["봉준호랑 박찬욱 사이에는 누가 있어?", "나홍진과 김민희는 몇 단계로 이어지나?", "송강호를 빼고 봉준호와 박찬욱을 이어 줘", "송강호와 고영남은 이어져?", "송강호가 받은 상은 뭐야?", "송강호"];
 const W = 1160;
+const EMBED = window.parent !== window;   // streamlit_app.py 안에서는 결과만 보여 주고, 누른 사람을 알려 준다
 const RELATION = {DIRECTED:"연출", ACTED_IN:"출연", WON_AWARD:"수상", HAS_GENRE:"장르", HAS_THEME:"소재", SET_IN:"배경", PRODUCED_OR_DISTRIBUTED_BY:"제작·배급"};
 
 function svg(tag, attrs, parent, text) {
@@ -115,6 +118,54 @@ function light(root, edges) {
     g.addEventListener("blur", () => root.classList.remove("near"));
   }
 }
+// 휠·버튼·두 손가락으로 확대하고 끌어서 옮긴다. 그림은 그대로 두고 보이는 범위(viewBox)만 바꾼다
+let view = null, whole = null;   // 지금 보이는 범위, 전체 보기의 범위
+const canvas = () => $("svg").querySelector("svg");
+function look(v) { view = v; canvas().setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`); }
+function fitAll() {
+  const box = $("svg"), root = canvas(), [, , w, h] = root.dataset.size.split(" ").map(Number);
+  let room = innerHeight;
+  if (EMBED) try { room = parent.innerHeight; } catch { room = screen.availHeight; }   // 액자 안의 높이는 내용에 따라 변하므로 바깥 창을 잰다
+  box.style.height = `${Math.max(420, room - 320)}px`;
+  const ratio = box.clientWidth / box.clientHeight, W = Math.max(w, h * ratio), H = W / ratio;
+  look(whole = {x: (w - W) / 2, y: (h - H) / 2, w: W, h: H});
+}
+function first() {   // 처음에는 전체를 보여 준다. 휴대폰에서는 글자가 안 보일 만큼 작아지므로 가운데를 읽을 크기로 보여 준다
+  fitAll();
+  const r = canvas().getBoundingClientRect();
+  if (r.width < 700) zoom(whole.w * .75 / r.width, r.left + r.width / 2, r.top + r.height / 2);
+}
+function zoom(by, x, y) {   // x, y(화면 좌표)의 자리는 그대로 두고 키운다
+  const r = canvas().getBoundingClientRect(), w = Math.min(whole.w * 1.2, Math.max(260, view.w / by)), k = w / view.w;
+  const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+  look({x: view.x + fx * view.w * (1 - k), y: view.y + fy * view.h * (1 - k), w, h: view.h * k});
+}
+const fingers = new Map();
+let moved = 0;
+$("svg").addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? 30 : 1) * .0015), e.clientX, e.clientY); }, {passive: false});
+$("svg").addEventListener("pointerdown", e => { if (e.button) return; if (!fingers.size) moved = 0; fingers.set(e.pointerId, {x: e.clientX, y: e.clientY}); });
+addEventListener("pointermove", e => {
+  const was = fingers.get(e.pointerId);
+  if (!was || !canvas()) return;
+  const now = {x: e.clientX, y: e.clientY}, other = [...fingers].find(([id]) => id !== e.pointerId)?.[1], r = canvas().getBoundingClientRect();
+  moved += Math.hypot(now.x - was.x, now.y - was.y);
+  fingers.set(e.pointerId, now);
+  if (other) zoom(Math.hypot(now.x - other.x, now.y - other.y) / Math.max(1, Math.hypot(was.x - other.x, was.y - other.y)), (now.x + other.x) / 2, (now.y + other.y) / 2);
+  else if (moved > 5) { if (e.pointerType === "mouse") $("svg").setPointerCapture(e.pointerId); look({...view, x: view.x - (now.x - was.x) * view.w / r.width, y: view.y - (now.y - was.y) * view.h / r.height}); }
+});
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, e => fingers.delete(e.pointerId));
+$("svg").addEventListener("click", e => { if (moved > 5) e.stopPropagation(); moved = 0; }, true);   // 끌고 난 뒤의 클릭으로 사람이 바뀌지 않게
+$("zoom").addEventListener("click", e => {
+  const by = Number(e.target.dataset.by), r = canvas().getBoundingClientRect();
+  if (by) zoom(by, r.left + r.width / 2, r.top + r.height / 2); else if (by === 0) fitAll();
+});
+let lastWidth = 0;
+new ResizeObserver(() => { const w = $("svg").clientWidth; if (w && w !== lastWidth && canvas()) { lastWidth = w; first(); } }).observe($("svg"));
+$("fold").addEventListener("click", () => {
+  const wide = document.querySelector("main").classList.toggle("wide");
+  $("fold").textContent = wide ? "» 패널 펼치기" : "« 패널 접기";
+  $("fold").setAttribute("aria-expanded", !wide);
+});
 const short = s => s.length > 17 ? s.slice(0, 16) + "…" : s;
 
 // 양옆의 이름, 길의 칸 수, 한 줄에 놓일 노드 수에 맞춰 그림을 키운다
@@ -145,8 +196,7 @@ function place(p, {W, H, SIDE}) {
 
 function draw(p) {
   const {W, H, SIDE} = sizeOf(p), root = document.createElementNS(NS, "svg"), at = place(p, {W, H, SIDE}), ends = [0, p.columns - 1];
-  root.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  root.style.minWidth = `${Math.max(860, W * .64)}px`;
+  root.dataset.size = `0 0 ${W} ${H}`;
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", p.nodes.filter(n => n.column !== null).map(n => n.label).join(", "));
   const tone = n => n.side === "left" || n.column === 0 ? "var(--a)" : n.side === "right" || n.column === ends[1] ? "var(--b)" : "var(--path)";
@@ -172,7 +222,6 @@ function draw(p) {
   $("svg").replaceChildren(root);
 }
 
-const EMBED = window.parent !== window;   // streamlit_app.py 안에서는 결과만 보여 주고, 누른 사람을 알려 준다
 const tell = (type, more = {}) => window.parent.postMessage({isStreamlitMessage: true, type: "streamlit:" + type, ...more}, "*");
 const HALO = {stroke: "var(--card)", "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round"};
 let center = null, picked = null, busy = false;   // center: 지금 시작점, picked: 연결 고리를 찾으려고 골라 둔 사람
@@ -248,8 +297,7 @@ function drawOne(p) {
   const card = Math.max(...inner.map(size)), name = Math.max(60, ...p.nodes.filter(n => n.ring === 2).map(n => wide(n.label, 14.5)));
   const W1 = Math.max(W, 2 * (60 + 130 + card + 130 + name + 30)), H1 = tall + 70, cx = W1 / 2, cy = H1 / 2, far = W1 / 2 - name - 26, at = {[me.id]: {x: cx, y: cy, w: 0}};
   const root = document.createElementNS(NS, "svg");
-  root.setAttribute("viewBox", `0 0 ${W1} ${H1}`);
-  root.style.minWidth = `${W1 * .7}px`;
+  root.dataset.size = `0 0 ${W1} ${H1}`;
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", `${me.label}의 영화 ${p.film_count}편과 함께한 사람 ${p.people_count}명`);
   for (const d of sides) {
@@ -296,10 +344,10 @@ function legend(items) {
 
 function rows(list) {
   $("rows").replaceChildren(...list.map(t => {
-    const tr = document.createElement("tr");
-    const proof = (t.quote ? `“${t.quote}” ` : "인용문 없음 ") + `(${t.source} 문서)`;
-    for (const text of [t.h, RELATION[t.relation] + (t.details.length ? ` (${t.details.join(" / ")})` : ""), t.t, proof]) tr.insertCell().textContent = text;
-    return tr;
+    const li = document.createElement("li"), head = document.createElement("b");
+    head.textContent = `${t.h} → ${RELATION[t.relation]}${t.details.length ? ` (${t.details.join(" / ")})` : ""} → ${t.t}`;
+    li.append(head, (t.quote ? `“${t.quote}” ` : "인용문 없음 ") + `(${t.source} 문서)`);
+    return li;
   }));
 }
 
@@ -330,9 +378,9 @@ function show(d) {
     if (p.center) $("meta").textContent = "문서에 있는 영화와 함께한 사람을 모두 그렸습니다. 이름 위에 마우스를 올리면 이어진 것만 진하게 보입니다.";
     (p.center ? drawOne : draw)(p);
     $("graph").hidden = false;
-    $("svg").scrollLeft = ($("svg").scrollWidth - $("svg").clientWidth) / 2;   // 좁은 화면에서는 가운데부터 보여 준다
+    first();
   }
-  if (d.triples.length) { rows(d.triples); $("why").textContent = `근거가 된 원문 ${d.triples.length}건`; $("proof").hidden = false; }
+  if (d.triples.length && !EMBED) { rows(d.triples); $("why").textContent = `근거가 된 원문 ${d.triples.length}건`; $("proof").hidden = false; }
 }
 
 async function search(people = []) {
@@ -359,7 +407,7 @@ for (const text of EXAMPLES) {
   $("examples").append(b);
 }
 if (EMBED) {
-  $("panel").hidden = $("cards").hidden = true;
+  $("panel").hidden = $("cards").hidden = $("fold").hidden = true;
   document.querySelector("main").style.cssText = "display:block;padding:0 4px 20px";
   addEventListener("message", e => { if (e.source === window.parent && e.data.type === "streamlit:render") show(e.data.args.result); });
   new ResizeObserver(() => tell("setFrameHeight", {height: document.querySelector("main").offsetHeight + 8})).observe(document.querySelector("main"));

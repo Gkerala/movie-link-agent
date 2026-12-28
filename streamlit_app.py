@@ -19,6 +19,7 @@ st.secrets.load_if_toml_exists()  # 배포 설정에 넣은 키를 환경변수�
 import app  # noqa: E402  (키를 올린 뒤에 불러야 한다)
 
 PER_VISIT, PER_DAY, KEEP = 20, 100, 500
+PROOF_HEIGHT = 420   # 근거 목록이 길면 이 높이 안에서 넘겨 본다
 SCHEMAS = {"plus": "보완", "after": "바꾼 후", "before": "바꾸기 전"}
 SCHEMA_NOTES = ["상·장르는 길 대신 정보로 보여 줌", "인물과 영화만", "상·장르·배경도 길로 씀"]
 EXAMPLES = ["송강호와 김민희는 몇 단계로 이어져?", "나홍진과 김민희는 몇 단계로 이어지나?", "송강호를 빼고 봉준호와 박찬욱을 이어 줘",
@@ -28,12 +29,14 @@ EXAMPLES = ["송강호와 김민희는 몇 단계로 이어져?", "나홍진과 
 @st.cache_resource
 def shared() -> dict:
     # ponytail: 앱이 다시 켜지면 0부터 센다. 최종 방어선은 Claude Console의 지출 한도다
-    return {"day": None, "count": 0, "answers": {}}
+    return {"day": None, "count": 0, "answers": {}, "code": None}
 
 
 def answer(body: app.Ask) -> dict | None:
     """같은 질문은 저장한 답을 쓴다. 그림에서 한 사람을 고른 것은 LLM을 부르지 않아 세지 않는다. 그 밖의 새 질문만 횟수를 세고, 한도를 넘으면 LLM을 부르지 않고 None을 돌려준다."""
     total, mine = shared(), st.session_state.get("used", 0)
+    if total["code"] is not app:   # 새 코드를 올리면 app을 다시 읽는다. 예전 코드가 만든 답은 버린다
+        total.update(code=app, answers={})
     asked = (body.question, body.schema_name, *body.people)
     if asked in total["answers"]:
         return total["answers"][asked]
@@ -81,6 +84,18 @@ def info(cards: list[dict]) -> None:
         st.html(f"{name}<dl style='margin:0;padding:0;font-size:14.5px;line-height:1.5'>{lines}</dl>")
 
 
+def proof(triples: list[dict]) -> None:
+    """근거가 된 관계와 원문. 이름과 인용문은 문서에서 온 글자라 태그로 읽히지 않게 바꾼다."""
+    if not triples:
+        return
+    items = "".join(
+        f"<li style='margin:0;padding:8px 0;border-bottom:1px solid #d5d8dd'><b style='display:block'>{escape(t['h'])} → {escape(app.gr.ROLE[t['relation']])}"
+        f"{escape(' (' + ' / '.join(t['details']) + ')') if t['details'] else ''} → {escape(t['t'])}</b>"
+        f"{escape('“' + t['quote'] + '”' if t['quote'] else '인용문 없음')} ({escape(t['source'])} 문서)</li>" for t in triples)
+    with st.expander(f"근거가 된 원문 {len(triples)}건", expanded=True), st.container(height=PROOF_HEIGHT if len(triples) > 5 else "content", border=False):
+        st.html(f"<ul style='list-style:none;margin:0;padding:0;font-size:14.5px;line-height:1.5'>{items}</ul>")
+
+
 def again() -> None:
     """그래프를 바꾸면 마지막 질문을 새 그래프에서 다시 찾는다."""
     if "asked" in st.session_state:
@@ -90,6 +105,13 @@ def again() -> None:
 
 if "question" not in st.session_state:   # 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
     st.session_state.update(question="송강호", people=["송강호"], go=True)
+# 패널을 접고 펼치는 기본 버튼은 화살표뿐이고 접는 쪽은 숨어 있어서, 늘 보이게 하고 글자를 붙인다
+st.html("""<style>
+[data-testid=stSidebarCollapseButton]{visibility:visible!important;display:block!important}
+[data-testid=stSidebarCollapseButton] button,[data-testid=stExpandSidebarButton]{width:auto!important;padding:4px 10px!important;border:1px solid #8a9099!important;gap:4px}
+[data-testid=stSidebarCollapseButton] button::after{content:"패널 접기";font-size:14.5px}
+[data-testid=stExpandSidebarButton]::after{content:"패널 펼치기";font-size:14.5px}
+</style>""")
 # 휴대폰에서는 옆 패널이 접히거나 결과를 덮으므로 위아래로 놓는다
 phone = "Mobi" in (st.context.headers.get("User-Agent") or "")
 with st.container() if phone else st.sidebar:
@@ -120,4 +142,5 @@ if go or st.session_state.pop("go", False):
         st.stop()
     components.declare_component("graph", path=web_folder((app.HERE / "index.html").read_text(encoding="utf-8")))(result=found, key="graph", on_change=follow)
     with st.container() if phone else beside:
+        proof(found["triples"])
         info(found["cards"])
