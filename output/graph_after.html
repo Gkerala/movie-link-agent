@@ -1,0 +1,349 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script>function neighbourhoodHighlight(params) {
+  // console.log("in nieghbourhoodhighlight");
+  allNodes = nodes.get({ returnType: "Object" });
+  // originalNodes = JSON.parse(JSON.stringify(allNodes));
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    highlightActive = true;
+    var i, j;
+    var selectedNode = params.nodes[0];
+    var degrees = 2;
+
+    // mark all nodes as hard to read.
+    for (let nodeId in allNodes) {
+      // nodeColors[nodeId] = allNodes[nodeId].color;
+      allNodes[nodeId].color = "rgba(200,200,200,0.5)";
+      if (allNodes[nodeId].hiddenLabel === undefined) {
+        allNodes[nodeId].hiddenLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+    var connectedNodes = network.getConnectedNodes(selectedNode);
+    var allConnectedNodes = [];
+
+    // get the second degree nodes
+    for (i = 1; i < degrees; i++) {
+      for (j = 0; j < connectedNodes.length; j++) {
+        allConnectedNodes = allConnectedNodes.concat(
+          network.getConnectedNodes(connectedNodes[j])
+        );
+      }
+    }
+
+    // all second degree nodes get a different color and their label back
+    for (i = 0; i < allConnectedNodes.length; i++) {
+      // allNodes[allConnectedNodes[i]].color = "pink";
+      allNodes[allConnectedNodes[i]].color = "rgba(150,150,150,0.75)";
+      if (allNodes[allConnectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[allConnectedNodes[i]].label =
+          allNodes[allConnectedNodes[i]].hiddenLabel;
+        allNodes[allConnectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // all first degree nodes get their own color and their label back
+    for (i = 0; i < connectedNodes.length; i++) {
+      // allNodes[connectedNodes[i]].color = undefined;
+      allNodes[connectedNodes[i]].color = nodeColors[connectedNodes[i]];
+      if (allNodes[connectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[connectedNodes[i]].label =
+          allNodes[connectedNodes[i]].hiddenLabel;
+        allNodes[connectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // the main node gets its own color and its label back.
+    // allNodes[selectedNode].color = undefined;
+    allNodes[selectedNode].color = nodeColors[selectedNode];
+    if (allNodes[selectedNode].hiddenLabel !== undefined) {
+      allNodes[selectedNode].label = allNodes[selectedNode].hiddenLabel;
+      allNodes[selectedNode].hiddenLabel = undefined;
+    }
+  } else if (highlightActive === true) {
+    // console.log("highlightActive was true");
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      // allNodes[nodeId].color = "purple";
+      allNodes[nodeId].color = nodeColors[nodeId];
+      // delete allNodes[nodeId].color;
+      if (allNodes[nodeId].hiddenLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].hiddenLabel;
+        allNodes[nodeId].hiddenLabel = undefined;
+      }
+    }
+    highlightActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    // console.log("Nothing was selected");
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        // allNodes[nodeId].color = {};
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function filterHighlight(params) {
+  allNodes = nodes.get({ returnType: "Object" });
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    filterActive = true;
+    let selectedNodes = params.nodes;
+
+    // hiding all nodes and saving the label
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = true;
+      if (allNodes[nodeId].savedLabel === undefined) {
+        allNodes[nodeId].savedLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+
+    for (let i=0; i < selectedNodes.length; i++) {
+      allNodes[selectedNodes[i]].hidden = false;
+      if (allNodes[selectedNodes[i]].savedLabel !== undefined) {
+        allNodes[selectedNodes[i]].label = allNodes[selectedNodes[i]].savedLabel;
+        allNodes[selectedNodes[i]].savedLabel = undefined;
+      }
+    }
+
+  } else if (filterActive === true) {
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = false;
+      if (allNodes[nodeId].savedLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].savedLabel;
+        allNodes[nodeId].savedLabel = undefined;
+      }
+    }
+    filterActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function selectNode(nodes) {
+  network.selectNodes(nodes);
+  neighbourhoodHighlight({ nodes: nodes });
+  return nodes;
+}
+
+function selectNodes(nodes) {
+  network.selectNodes(nodes);
+  filterHighlight({nodes: nodes});
+  return nodes;
+}
+
+function highlightFilter(filter) {
+  let selectedNodes = []
+  let selectedProp = filter['property']
+  if (filter['item'] === 'node') {
+    let allNodes = nodes.get({ returnType: "Object" });
+    for (let nodeId in allNodes) {
+      if (allNodes[nodeId][selectedProp] && filter['value'].includes((allNodes[nodeId][selectedProp]).toString())) {
+        selectedNodes.push(nodeId)
+      }
+    }
+  }
+  else if (filter['item'] === 'edge'){
+    let allEdges = edges.get({returnType: 'object'});
+    // check if the selected property exists for selected edge and select the nodes connected to the edge
+    for (let edge in allEdges) {
+      if (allEdges[edge][selectedProp] && filter['value'].includes((allEdges[edge][selectedProp]).toString())) {
+        selectedNodes.push(allEdges[edge]['from'])
+        selectedNodes.push(allEdges[edge]['to'])
+      }
+    }
+  }
+  selectNodes(selectedNodes)
+}</script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+            
+            
+            
+            
+            
+
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 860px;
+                 background-color: #ffffff;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uace0\uc544\uc131", "label": "\uace0\uc544\uc131", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 3\uac1c", "x": 333.46618291400665, "y": 283.6834713678282}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc0b4\uc778\uc758\ucd94\uc5b5", "label": "\u3008\uc0b4\uc778\uc758 \ucd94\uc5b5\u3009(2003)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 6\uac1c", "x": 331.8763585621093, "y": 360.4377234096818}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\uba85\ud6c8", "label": "\ubc15\uba85\ud6c8", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 899.9836414826925, "y": -79.32642431566605}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ub958\uc131\ud604", "label": "\ub958\uc131\ud604", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -951.8131459531696, "y": -434.1830808606901}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubd09\uc900\ud638", "label": "\ubd09\uc900\ud638", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 4\uac1c", "x": 290.66190829738593, "y": 230.3308571155954}, {"color": "#2a78d6", "font": {"size": 34}, "id": "p:\uc1a1\uac15\ud638", "label": "\uc1a1\uac15\ud638", "shape": "dot", "size": 34, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 23\uac1c", "x": 126.4357060626239, "y": -72.51181526903788}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ub958\ud0dc\ud638", "label": "\ub958\ud0dc\ud638", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -845.8821885607181, "y": -644.5172640409235}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uad8c\ud574\ud6a8", "label": "\uad8c\ud574\ud6a8", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 2\uac1c", "x": 724.460856434119, "y": -706.54900189495}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc88b\uc740\ub188\ub098\uc05c\ub188\uc774\uc0c1\ud55c\ub188", "label": "\u3008\uc88b\uc740 \ub188, \ub098\uc05c \ub188, \uc774\uc0c1\ud55c \ub188\u3009(2008)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 3\uac1c", "x": 22.470578115457084, "y": 12.384872770766808}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\ubbfc\ud76c", "label": "\ubc15\ubbfc\ud76c", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -889.7029919181905, "y": -552.0032394160959}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uace0\ucc3d\uc11d", "label": "\uace0\ucc3d\uc11d", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 2\uac1c", "x": -665.1483726442316, "y": -267.9209890486946}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\uc120\uade0", "label": "\uc774\uc120\uade0", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 820.9807163690023, "y": -124.49044304478018}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc804\ud61c\uc9c4", "label": "\uc804\ud61c\uc9c4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -704.1488708371925, "y": -761.5687563528784}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ud64d\uc0c1\uc218", "label": "\ud64d\uc0c1\uc218", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 4\uac1c", "x": 267.66653946691065, "y": -67.36836782627674}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ubcf5\uc218\ub294\ub098\uc758\uac83", "label": "\u3008\ubcf5\uc218\ub294 \ub098\uc758 \uac83\u3009(2002)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 3\uac1c", "x": 61.50635291013678, "y": 148.57899066954732}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc31\uc724\uc2dd", "label": "\ubc31\uc724\uc2dd", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -787.576493777451, "y": -38.74337017316134}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ucd08\ub85d\ubb3c\uace0\uae30", "label": "\u3008\ucd08\ub85d\ubb3c\uace0\uae30\u3009(1997)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 2\uac1c", "x": -36.91978882425634, "y": 138.8153719240742}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc724\uc11d\ud638", "label": "\uc724\uc11d\ud638", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -1023.282499630162, "y": -441.46880204243945}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\uc0c1\uacbd", "label": "\uae40\uc0c1\uacbd", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 715.5531645857475, "y": 573.6605369122858}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc720\uc900\uc0c1", "label": "\uc720\uc900\uc0c1", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 727.0526221672917, "y": -900.701061189529}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\uc6a9\uc774", "label": "\uc774\uc6a9\uc774", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -1021.319610570162, "y": -658.6202835411995}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc720\ud574\uc9c4", "label": "\uc720\ud574\uc9c4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -779.9642591961418, "y": -712.8702603949854}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ud06c\ub9ac\uc2a4\uc5d0\ubc18\uc2a4", "label": "\ud06c\ub9ac\uc2a4 \uc5d0\ubc18\uc2a4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 1027.5599982843153, "y": 397.4938185331169}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\uc900\uc775", "label": "\uc774\uc900\uc775", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 1100.0, "y": 87.78436883548474}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc2e0\uc11d\ud638", "label": "\uc2e0\uc11d\ud638", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 666.9207041000095, "y": -932.7594597079357}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc870\uc6a9\ud55c\uac00\uc871", "label": "\u3008\uc870\uc6a9\ud55c \uac00\uc871\u3009(1998)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 3\uac1c", "x": 271.61257488242035, "y": 90.33576407274955}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ub118\ubc843", "label": "\u3008\ub118\ubc84 3\u3009(1997)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 3\uac1c", "x": -375.5564378535397, "y": 108.98023615628819}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\uc758\uc131", "label": "\uae40\uc758\uc131", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -417.22373878228376, "y": 152.23124707271913}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\uc885\uc11d", "label": "\uc774\uc885\uc11d", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -811.6067723192565, "y": 131.44265996258412}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ud5c8\uc815\ub3c4", "label": "\ud5c8\uc815\ub3c4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -799.2077903275633, "y": -800.3161273232322}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uac15\ubcc0\ud638\ud154", "label": "\u3008\uac15\ubcc0\ud638\ud154\u3009(2019)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 8\uac1c", "x": 487.5499735451996, "y": -563.7845209696068}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc870\uc5ec\uc815", "label": "\uc870\uc5ec\uc815", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 858.4909747426617, "y": 73.11310456285027}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\ucc2c\uc6b1", "label": "\ubc15\ucc2c\uc6b1", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 2\uac1c", "x": 46.26001882210235, "y": 403.05394002071984}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc7a5\ud6c8", "label": "\uc7a5\ud6c8", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -952.1832156959307, "y": -608.8671290419238}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc9c0\uae08\uc740\ub9de\uace0\uadf8\ub54c\ub294\ud2c0\ub9ac\ub2e4", "label": "\u3008\uc9c0\uae08\uc740\ub9de\uace0\uadf8\ub54c\ub294\ud2c0\ub9ac\ub2e4\u3009(2015)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 3\uac1c", "x": 582.2632410324898, "y": -117.89964538188717}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\ubd09\ub828", "label": "\uc774\ubd09\ub828", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -1043.1903641890865, "y": -519.4657907050911}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc124\uad6d\uc5f4\ucc28", "label": "\u3008\uc124\uad6d\uc5f4\ucc28\u3009(2013)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 6\uac1c", "x": 609.5726460210062, "y": 297.1501113407958}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\ud638\ucca0", "label": "\uc774\ud638\ucca0", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -782.3318959628618, "y": -885.194022653991}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ubc18\uce59\uc655", "label": "\u3008\ubc18\uce59\uc655\u3009(2000)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 2\uac1c", "x": 249.36339229867315, "y": -204.28111736605408}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ucd5c\uc6b0\uc2dd", "label": "\ucd5c\uc6b0\uc2dd", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 885.0409829994375, "y": -157.18537977518943}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "label": "\u3008\uacf5\ub3d9\uacbd\ube44\uad6c\uc5ed Jsa\u3009(2000)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 8\uac1c", "x": -159.46311249771725, "y": 292.80020638460826}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ub958\uc900\uc5f4", "label": "\ub958\uc900\uc5f4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -616.4534984648786, "y": -806.7329842645884}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ub958\uc2b9\uc644", "label": "\ub958\uc2b9\uc644", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 3.180054824258411, "y": 234.50901380745805}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\ud0dc\uc6b0", "label": "\uae40\ud0dc\uc6b0", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 2\uac1c", "x": -559.7592720335979, "y": 291.9684428964058}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ube0c\ub85c\ucee4", "label": "\u3008\ube0c\ub85c\ucee4\u3009", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 1\uac1c", "x": 341.1848585504876, "y": -450.4320727453642}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\uc9c0\uc6b4", "label": "\uae40\uc9c0\uc6b4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 5\uac1c", "x": 82.47546366619673, "y": 0.9533766082940606}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc2e0\ub2f4\uc218", "label": "\uc2e0\ub2f4\uc218", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -903.5568275232247, "y": -821.8804452963279}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc6b0\ubbfc\ud638", "label": "\uc6b0\ubbfc\ud638", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 288.4021032946814, "y": -1055.7319487280722}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\uc18c\ub2f4", "label": "\ubc15\uc18c\ub2f4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 88.25324525869696, "y": 75.50889083481546}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ucd5c\uadc0\ud654", "label": "\ucd5c\uadc0\ud654", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -712.0239446207037, "y": -913.2300575573519}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc815\uc9c0\uc18c", "label": "\uc815\uc9c0\uc18c", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 854.2322763219136, "y": -232.02055583920452}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\ud574\uc77c", "label": "\ubc15\ud574\uc77c", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 524.2856543467973, "y": 877.7185996682696}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\ubcd1\ud5cc", "label": "\uc774\ubcd1\ud5cc", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 2\uac1c", "x": -208.97497127405566, "y": 133.55075816548202}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ud2f8\ub2e4\uc2a4\uc708\ud2bc", "label": "\ud2f8\ub2e4 \uc2a4\uc708\ud2bc", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 1006.9867882325814, "y": 469.52197997607993}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc815\uc11d\uc6a9", "label": "\uc815\uc11d\uc6a9", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -1035.3061928408706, "y": -590.4832242169347}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\ud601\uad8c", "label": "\ubc15\ud601\uad8c", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -948.4422935454172, "y": -773.338280932601}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ucd5c\ubbfc\uc2dd", "label": "\ucd5c\ubbfc\uc2dd", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 3\uac1c", "x": -5.014761154778365, "y": 202.77403640603006}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc784\ud544\uc131", "label": "\uc784\ud544\uc131", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 594.5553408493062, "y": 842.5387512571571}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\uc11c\uc900", "label": "\ubc15\uc11c\uc900", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 892.6869829145211, "y": 7.010865139465143}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ub9c8\uc57d\uc655", "label": "\u3008\ub9c8\uc57d\uc655\u3009(2018)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 2\uac1c", "x": 222.5182696630504, "y": -662.3034748594224}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ucd5c\ub3d9\ud6c8", "label": "\ucd5c\ub3d9\ud6c8", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 1086.4933081358397, "y": -389.6007498480081}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae30\uc8fc\ubd09", "label": "\uae30\uc8fc\ubd09", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 2\uac1c", "x": 144.95767016580623, "y": -235.51992315233852}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ucc28\uc21c\ubc30", "label": "\ucc28\uc21c\ubc30", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -703.4747428969218, "y": -841.1551098069483}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\ucc3d\ub3d9", "label": "\uc774\ucc3d\ub3d9", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -35.608040262302275, "y": 437.06028642875316}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ubcc0\ud638\uc778", "label": "\u3008\ubcc0\ud638\uc778\u3009(2013)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 1\uac1c", "x": 57.62390238400829, "y": -504.90696585278374}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc5c4\ud0dc\uad6c", "label": "\uc5c4\ud0dc\uad6c", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -865.8001358434576, "y": -744.5240736230782}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\ub780", "label": "\ubc15\ub780", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 784.1642748472017, "y": -853.8529027751449}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\ud61c\uc218", "label": "\uae40\ud61c\uc218", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -533.7523779376255, "y": 197.85068683894283}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "label": "\u3008\ud0dd\uc2dc\uc6b4\uc804\uc0ac\u3009(2017)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 26\uac1c", "x": -595.3249978646838, "y": -478.5426347013955}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc30\ub450\ub098", "label": "\ubc30\ub450\ub098", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 450.9199929275542, "y": 904.4182391112068}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc815\uc9c4\uc601", "label": "\uc815\uc9c4\uc601", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -965.5470115536975, "y": -517.3818830666621}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc758\ud615\uc81c", "label": "\u3008\uc758\ud615\uc81c\u3009", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 1\uac1c", "x": 272.8644918701833, "y": -483.49440282501723}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uad8c\uc21c\uc900", "label": "\uad8c\uc21c\uc900", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -994.9039056187285, "y": -723.541277145688}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc1a1\uc120\ubbf8", "label": "\uc1a1\uc120\ubbf8", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 597.1208421334632, "y": -950.8079705424377}, {"color": "#2a78d6", "font": {"size": 34}, "id": "p:\uae40\ubbfc\ud76c", "label": "\uae40\ubbfc\ud76c", "shape": "dot", "size": 34, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 3\uac1c", "x": 727.5636161302967, "y": -481.9498861559251}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ubc00\uc815", "label": "\u3008\ubc00\uc815\u3009(2015)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 2\uac1c", "x": 184.41118737292135, "y": -321.65562964978204}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uae30\uc0dd\ucda9", "label": "\u3008\uae30\uc0dd\ucda9\u3009(2019)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 13\uac1c", "x": 434.6785618731228, "y": -26.0112145333928}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uacb0\ud718", "label": "\uacb0\ud718", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -631.5851125822816, "y": -900.9896795172399}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubc15\uadfc\ub85d", "label": "\ubc15\uadfc\ub85d", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 836.2322262024973, "y": -36.515047476961975}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\uac15\ud604", "label": "\uae40\uac15\ud604", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -819.970480179544, "y": 56.93108253814061}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc1a1\ub2a5\ud55c", "label": "\uc1a1\ub2a5\ud55c", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -796.7051763293955, "y": 274.8253703190303}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ud1a0\ub9c8\uc2a4\ud06c\ub808\uce58\ub9cc", "label": "\ud1a0\ub9c8\uc2a4 \ud06c\ub808\uce58\ub9cc", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -925.5838084493718, "y": -682.335394176474}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uad00\uc0c1", "label": "\u3008\uad00\uc0c1\u3009(2013)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 11\uac1c", "x": -383.1391286786954, "y": 27.271847031379767}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\uc815\uc7ac", "label": "\uc774\uc815\uc7ac", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -308.43434407053303, "y": 220.4577491801534}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc815\ud604\uc900", "label": "\uc815\ud604\uc900", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 789.0973274602367, "y": -292.3283326266753}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc870\uc815\uc11d", "label": "\uc870\uc815\uc11d", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -667.8566938090881, "y": -190.41811473440345}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc1a1\uc7ac\ud638", "label": "\uc1a1\uc7ac\ud638", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 645.0997035638312, "y": 686.962628109387}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ud669\uc815\ubbfc", "label": "\ud669\uc815\ubbfc", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 6.989351497621948, "y": 106.50427405795106}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc720\uc544\uc778", "label": "\uc720\uc544\uc778", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 408.32449102944645, "y": 229.95936535832146}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ubc24\uc758\ud574\ubcc0\uc5d0\uc11c\ud63c\uc790", "label": "\u3008\ubc24\uc758 \ud574\ubcc0\uc5d0\uc11c \ud63c\uc790\u3009(2017)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 3\uac1c", "x": 580.4637903524455, "y": -434.2856904423624}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc0ac\ub791\uc758\ud798", "label": "\u3008\uc0ac\ub791\uc758 \ud798\u3009(1998)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 2\uac1c", "x": 87.79593886291046, "y": -333.4207945053862}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\uc601\uc560", "label": "\uc774\uc601\uc560", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -463.2550623358365, "y": 677.5290966029166}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ubcc0\ud76c\ubd09", "label": "\ubcc0\ud76c\ubd09", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 685.9537395006773, "y": 636.6494451423656}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc7a5\ud61c\uc9c4", "label": "\uc7a5\ud61c\uc9c4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 790.5830696144038, "y": -209.369379357199}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc2e0\ud558\uade0", "label": "\uc2e0\ud558\uade0", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -566.7101491846923, "y": 544.9385064403871}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\ub8b0\ud558", "label": "\uae40\ub8b0\ud558", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 582.8513521141061, "y": 720.6742833537038}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uad34\ubb3c", "label": "\u3008\uad34\ubb3c\u3009(2006)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 6\uac1c", "x": 325.28628092480574, "y": 466.80003175137284}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc0ac\ub3c4", "label": "\u3008\uc0ac\ub3c4\u3009(2015)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 3\uac1c", "x": 661.2156441094139, "y": 52.70377354371669}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\ud55c\uc7ac\ub9bc", "label": "\ud55c\uc7ac\ub9bc", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -733.6798505048847, "y": -118.59720459100299}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc774\uc815\uc740", "label": "\uc774\uc815\uc740", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 2\uac1c", "x": -79.58777206985843, "y": -388.24525050590273}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc720\uc740\ubbf8", "label": "\uc720\uc740\ubbf8", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -560.2255157201415, "y": -863.691691678582}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uae40\uba85\uc218", "label": "\uae40\uba85\uc218", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": -522.3331662979389, "y": 614.6864107884186}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\ub3fc\uc9c0\uac00\uc6b0\ubb3c\uc5d0\ube60\uc9c4\ub0a0", "label": "\u3008\ub3fc\uc9c0\uac00 \uc6b0\ubb3c\uc5d0 \ube60\uc9c4 \ub0a0\u3009(1996)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 2\uac1c", "x": 346.6189670819425, "y": -318.4646335517588}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc554\uc0b4", "label": "\u3008\uc554\uc0b4\u3009(2015)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 2\uac1c", "x": 665.4233444927485, "y": -310.5064550019718}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uac15\uc81c\uaddc", "label": "\uac15\uc81c\uaddc", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 58.16387303047465, "y": 360.9723440796613}, {"color": "#2a78d6", "font": {"size": 18}, "id": "p:\uc5d0\ub4dc\ud574\ub9ac\uc2a4", "label": "\uc5d0\ub4dc \ud574\ub9ac\uc2a4", "shape": "dot", "size": 14, "title": "\uc778\ubb3c \u00b7 \uc5f0\uacb0 1\uac1c", "x": 971.5301210995722, "y": 535.9385896839269}, {"color": "#8a8984", "font": {"size": 18}, "id": "f:\uc26c\ub9ac", "label": "\u3008\uc26c\ub9ac\u3009(1999)", "shape": "square", "size": 14, "title": "\uc601\ud654 \u00b7 \uc5f0\uacb0 4\uac1c", "x": 212.85742418457139, "y": 96.89535314988325}]);
+                  edges = new vis.DataSet([{"color": "#9fb9d8", "from": "p:\uace0\uc544\uc131", "title": "ACTED_IN", "to": "f:\uad34\ubb3c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uace0\uc544\uc131", "title": "ACTED_IN", "to": "f:\uc124\uad6d\uc5f4\ucc28", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uace0\uc544\uc131", "title": "ACTED_IN", "to": "f:\uc9c0\uae08\uc740\ub9de\uace0\uadf8\ub54c\ub294\ud2c0\ub9ac\ub2e4", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc0b4\uc778\uc758\ucd94\uc5b5", "title": "DIRECTED", "to": "p:\ubd09\uc900\ud638", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc0b4\uc778\uc758\ucd94\uc5b5", "title": "ACTED_IN", "to": "p:\uc1a1\uac15\ud638", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc0b4\uc778\uc758\ucd94\uc5b5", "title": "ACTED_IN", "to": "p:\ubcc0\ud76c\ubd09", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc0b4\uc778\uc758\ucd94\uc5b5", "title": "ACTED_IN", "to": "p:\uae40\ub8b0\ud558", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc0b4\uc778\uc758\ucd94\uc5b5", "title": "ACTED_IN", "to": "p:\uae40\uc0c1\uacbd", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc0b4\uc778\uc758\ucd94\uc5b5", "title": "ACTED_IN", "to": "p:\uc1a1\uc7ac\ud638", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc15\uba85\ud6c8", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ub958\uc131\ud604", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubd09\uc900\ud638", "title": "DIRECTED", "to": "f:\uad34\ubb3c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubd09\uc900\ud638", "title": "DIRECTED", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubd09\uc900\ud638", "title": "DIRECTED", "to": "f:\uc124\uad6d\uc5f4\ucc28", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc124\uad6d\uc5f4\ucc28", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ub3fc\uc9c0\uac00\uc6b0\ubb3c\uc5d0\ube60\uc9c4\ub0a0", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ucd08\ub85d\ubb3c\uace0\uae30", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ub118\ubc843", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc26c\ub9ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uad34\ubb3c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc88b\uc740\ub188\ub098\uc05c\ub188\uc774\uc0c1\ud55c\ub188", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ubcc0\ud638\uc778", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ube0c\ub85c\ucee4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc0ac\ub791\uc758\ud798", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc870\uc6a9\ud55c\uac00\uc871", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ubc18\uce59\uc655", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ubcf5\uc218\ub294\ub098\uc758\uac83", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc758\ud615\uc81c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc0ac\ub3c4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ubc00\uc815", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\uc554\uc0b4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc1a1\uac15\ud638", "title": "ACTED_IN", "to": "f:\ub9c8\uc57d\uc655", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ub958\ud0dc\ud638", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uad8c\ud574\ud6a8", "title": "ACTED_IN", "to": "f:\uac15\ubcc0\ud638\ud154", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uad8c\ud574\ud6a8", "title": "ACTED_IN", "to": "f:\ubc24\uc758\ud574\ubcc0\uc5d0\uc11c\ud63c\uc790", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc88b\uc740\ub188\ub098\uc05c\ub188\uc774\uc0c1\ud55c\ub188", "title": "DIRECTED", "to": "p:\uae40\uc9c0\uc6b4", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc88b\uc740\ub188\ub098\uc05c\ub188\uc774\uc0c1\ud55c\ub188", "title": "ACTED_IN", "to": "p:\uc774\ubcd1\ud5cc", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc15\ubbfc\ud76c", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uace0\ucc3d\uc11d", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uace0\ucc3d\uc11d", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc774\uc120\uade0", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc804\ud61c\uc9c4", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ud64d\uc0c1\uc218", "title": "DIRECTED", "to": "f:\uac15\ubcc0\ud638\ud154", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ud64d\uc0c1\uc218", "title": "DIRECTED", "to": "f:\ub3fc\uc9c0\uac00\uc6b0\ubb3c\uc5d0\ube60\uc9c4\ub0a0", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ud64d\uc0c1\uc218", "title": "DIRECTED", "to": "f:\uc9c0\uae08\uc740\ub9de\uace0\uadf8\ub54c\ub294\ud2c0\ub9ac\ub2e4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ud64d\uc0c1\uc218", "title": "DIRECTED", "to": "f:\ubc24\uc758\ud574\ubcc0\uc5d0\uc11c\ud63c\uc790", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ubcf5\uc218\ub294\ub098\uc758\uac83", "title": "ACTED_IN", "to": "p:\ub958\uc2b9\uc644", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ubcf5\uc218\ub294\ub098\uc758\uac83", "title": "DIRECTED", "to": "p:\ubc15\ucc2c\uc6b1", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc31\uc724\uc2dd", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ucd08\ub85d\ubb3c\uace0\uae30", "title": "DIRECTED", "to": "p:\uc774\ucc3d\ub3d9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc724\uc11d\ud638", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc720\uc900\uc0c1", "title": "ACTED_IN", "to": "f:\uac15\ubcc0\ud638\ud154", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc774\uc6a9\uc774", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc720\ud574\uc9c4", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ud06c\ub9ac\uc2a4\uc5d0\ubc18\uc2a4", "title": "ACTED_IN", "to": "f:\uc124\uad6d\uc5f4\ucc28", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc774\uc900\uc775", "title": "DIRECTED", "to": "f:\uc0ac\ub3c4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc2e0\uc11d\ud638", "title": "ACTED_IN", "to": "f:\uac15\ubcc0\ud638\ud154", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc870\uc6a9\ud55c\uac00\uc871", "title": "DIRECTED", "to": "p:\uae40\uc9c0\uc6b4", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc870\uc6a9\ud55c\uac00\uc871", "title": "ACTED_IN", "to": "p:\ucd5c\ubbfc\uc2dd", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ub118\ubc843", "title": "DIRECTED", "to": "p:\uc1a1\ub2a5\ud55c", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ub118\ubc843", "title": "ACTED_IN", "to": "p:\ucd5c\ubbfc\uc2dd", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uae40\uc758\uc131", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc774\uc885\uc11d", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ud5c8\uc815\ub3c4", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uac15\ubcc0\ud638\ud154", "title": "ACTED_IN", "to": "p:\uae30\uc8fc\ubd09", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uac15\ubcc0\ud638\ud154", "title": "ACTED_IN", "to": "p:\uae40\ubbfc\ud76c", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uac15\ubcc0\ud638\ud154", "title": "ACTED_IN", "to": "p:\uc1a1\uc120\ubbf8", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uac15\ubcc0\ud638\ud154", "title": "ACTED_IN", "to": "p:\ubc15\ub780", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc870\uc5ec\uc815", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc15\ucc2c\uc6b1", "title": "DIRECTED", "to": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc7a5\ud6c8", "title": "DIRECTED", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc9c0\uae08\uc740\ub9de\uace0\uadf8\ub54c\ub294\ud2c0\ub9ac\ub2e4", "title": "ACTED_IN", "to": "p:\uae40\ubbfc\ud76c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc774\ubd09\ub828", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc124\uad6d\uc5f4\ucc28", "title": "ACTED_IN", "to": "p:\uc5d0\ub4dc\ud574\ub9ac\uc2a4", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uc124\uad6d\uc5f4\ucc28", "title": "ACTED_IN", "to": "p:\ud2f8\ub2e4\uc2a4\uc708\ud2bc", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc774\ud638\ucca0", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ubc18\uce59\uc655", "title": "DIRECTED", "to": "p:\uae40\uc9c0\uc6b4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ucd5c\uc6b0\uc2dd", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "title": "ACTED_IN", "to": "p:\uc774\ubcd1\ud5cc", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "title": "ACTED_IN", "to": "p:\uc774\uc601\uc560", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "title": "ACTED_IN", "to": "p:\uc2e0\ud558\uade0", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "title": "ACTED_IN", "to": "p:\uae40\ud0dc\uc6b0", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "title": "ACTED_IN", "to": "p:\uae40\uba85\uc218", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uacf5\ub3d9\uacbd\ube44\uad6c\uc5edjsa", "title": "ACTED_IN", "to": "p:\uae30\uc8fc\ubd09", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ub958\uc900\uc5f4", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uae40\ud0dc\uc6b0", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uae40\uc9c0\uc6b4", "title": "DIRECTED", "to": "f:\uc0ac\ub791\uc758\ud798", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uae40\uc9c0\uc6b4", "title": "DIRECTED", "to": "f:\ubc00\uc815", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc2e0\ub2f4\uc218", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc6b0\ubbfc\ud638", "title": "DIRECTED", "to": "f:\ub9c8\uc57d\uc655", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc15\uc18c\ub2f4", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ucd5c\uadc0\ud654", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc815\uc9c0\uc18c", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc15\ud574\uc77c", "title": "ACTED_IN", "to": "f:\uad34\ubb3c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc815\uc11d\uc6a9", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc15\ud601\uad8c", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ucd5c\ubbfc\uc2dd", "title": "ACTED_IN", "to": "f:\uc26c\ub9ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc784\ud544\uc131", "title": "ACTED_IN", "to": "f:\uad34\ubb3c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc15\uc11c\uc900", "title": "ACTED_IN", "to": "f:\uae30\uc0dd\ucda9", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ucd5c\ub3d9\ud6c8", "title": "DIRECTED", "to": "f:\uc554\uc0b4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ucc28\uc21c\ubc30", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc5c4\ud0dc\uad6c", "title": "ACTED_IN", "to": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uae40\ud61c\uc218", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "title": "ACTED_IN", "to": "p:\ud1a0\ub9c8\uc2a4\ud06c\ub808\uce58\ub9cc", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "title": "ACTED_IN", "to": "p:\uacb0\ud718", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "title": "ACTED_IN", "to": "p:\uc774\uc815\uc740", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "title": "ACTED_IN", "to": "p:\uc720\uc740\ubbf8", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "title": "ACTED_IN", "to": "p:\uad8c\uc21c\uc900", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\ud0dd\uc2dc\uc6b4\uc804\uc0ac", "title": "ACTED_IN", "to": "p:\uc815\uc9c4\uc601", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ubc30\ub450\ub098", "title": "ACTED_IN", "to": "f:\uad34\ubb3c", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uae40\ubbfc\ud76c", "title": "ACTED_IN", "to": "f:\ubc24\uc758\ud574\ubcc0\uc5d0\uc11c\ud63c\uc790", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uae30\uc0dd\ucda9", "title": "ACTED_IN", "to": "p:\uc7a5\ud61c\uc9c4", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uae30\uc0dd\ucda9", "title": "ACTED_IN", "to": "p:\uc815\ud604\uc900", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uae30\uc0dd\ucda9", "title": "ACTED_IN", "to": "p:\uc774\uc815\uc740", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uae30\uc0dd\ucda9", "title": "ACTED_IN", "to": "p:\ubc15\uadfc\ub85d", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uae40\uac15\ud604", "title": "ACTED_IN", "to": "f:\uad00\uc0c1", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uad00\uc0c1", "title": "DIRECTED", "to": "p:\ud55c\uc7ac\ub9bc", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uad00\uc0c1", "title": "ACTED_IN", "to": "p:\uc774\uc815\uc7ac", "width": 1.5}, {"color": "#9fb9d8", "from": "f:\uad00\uc0c1", "title": "ACTED_IN", "to": "p:\uc870\uc815\uc11d", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\ud669\uc815\ubbfc", "title": "ACTED_IN", "to": "f:\uc26c\ub9ac", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uc720\uc544\uc778", "title": "ACTED_IN", "to": "f:\uc0ac\ub3c4", "width": 1.5}, {"color": "#9fb9d8", "from": "p:\uac15\uc81c\uaddc", "title": "DIRECTED", "to": "f:\uc26c\ub9ac", "width": 1.5}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {
+    "configure": {
+        "enabled": false
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "enabled": false,
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>
