@@ -97,6 +97,20 @@ def test_reload_keeps_last_question_and_bad_address_starts_over(screen):
     assert calls == ["송강호", "송강호"]   # 저장한 답이 있으면 새로고침해도 LLM을 다시 부르지 않는다
 
 
+def test_trail_remembers_each_question_once(screen):
+    at, calls = screen
+    at = ask(at, "질문 하나")
+    at = ask(at, "질문 둘")
+    at = ask(at, "질문 둘")
+    assert [t[0] for t in at.session_state["trail"]] == ["송강호", "질문 하나", "질문 둘"]
+
+
+def test_choosing_name_from_list_is_free(screen):
+    at, calls = screen
+    at = at.selectbox(key="who").set_value("황정민").run()
+    assert calls == ["황정민"] and "used" not in at.session_state and at.selectbox(key="who").value is None and not at.exception
+
+
 def test_changing_graph_asks_last_question_again(screen):
     at, calls = screen
     at = ask(at, "질문 하나")

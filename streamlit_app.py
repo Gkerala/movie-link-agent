@@ -65,11 +65,35 @@ def web_folder(html: str) -> str:
 def follow() -> None:
     """그림에서 고른 사람으로 다시 찾는다. 브라우저가 보낸 값이라 형식을 확인하고, 틀리면 버린다."""
     try:
+        if st.session_state.graph.get("back"):
+            return back()
         people = app.Ask(question="그림에서 고름", people=st.session_state.graph["people"]).people
-    except (ValidationError, KeyError, TypeError):
+    except (ValidationError, KeyError, TypeError, AttributeError):
         return
     if people:
         st.session_state.update(question=people[0] if len(people) == 1 else f"{people[0]}, {people[1]} 연결 고리", people=people, go=True)
+
+
+def back() -> None:
+    """바로 앞에 본 질문으로 돌아간다. 저장한 답을 쓰므로 LLM을 다시 부르지 않는다."""
+    trail = st.session_state.trail
+    if len(trail) > 1:
+        question, people, schema = trail[-2]
+        st.session_state.update(trail=trail[:-1], question=question, people=people, schema=schema, go=True)
+
+
+def choose() -> None:
+    """목록에서 고른 사람의 그래프를 본다. LLM을 부르지 않는다."""
+    if name := st.session_state.who:
+        st.session_state.update(question=name, people=[name], go=True, who=None)
+
+
+@st.cache_data
+def names(schema: str) -> dict[str, int]:
+    """고를 수 있는 사람과 영화 편수. 영화가 많은 사람부터."""
+    g = app.movie_graph(schema)
+    films = {g.nodes[n]["name"]: sum(m[0] == "f" for m in g[n]) for n in g if n[0] == "p"}
+    return dict(sorted(films.items(), key=lambda x: (-x[1], x[0])))
 
 
 def pick(text: str) -> None:
@@ -114,9 +138,10 @@ def first_ask() -> app.Ask:
 
 if "question" not in st.session_state:
     start = first_ask()
-    st.session_state.update(question=start.question, people=start.people, schema=start.schema_name, go=True)
+    st.session_state.update(question=start.question, people=start.people, schema=start.schema_name, trail=[], go=True)
 # 패널을 접고 펼치는 기본 버튼은 화살표뿐이고 접는 쪽은 숨어 있어서, 늘 보이게 하고 글자를 붙인다
 st.html("""<style>
+[data-testid=stMainBlockContainer]{padding-top:3.5rem;padding-bottom:1rem}
 [data-testid=stSidebarCollapseButton]{visibility:visible!important;display:block!important}
 [data-testid=stSidebarCollapseButton] button,[data-testid=stExpandSidebarButton]{width:auto!important;padding:4px 10px!important;border:1px solid #8a9099!important;gap:4px}
 [data-testid=stSidebarCollapseButton] button::after{content:"패널 접기";font-size:14.5px}
@@ -130,6 +155,9 @@ with st.container() if phone else st.sidebar:
     with st.form("ask", border=False):
         st.text_input("영화인 한 명이나 두 명", key="question", max_chars=200, placeholder=EXAMPLES[0])
         go = st.form_submit_button("찾기", type="primary", width="stretch")
+    films = names(st.session_state.schema)
+    st.selectbox("이름을 모르면 목록에서 고르기", films, index=None, key="who", on_change=choose, placeholder=f"{len(films)}명 가운데 찾기",
+                 format_func=lambda name: f"{name} · 영화 {films.get(name, 0)}편")
     with st.expander("예시 질문"):
         for text in EXAMPLES:
             st.button(text, on_click=pick, args=(text,), width="stretch")
@@ -151,7 +179,10 @@ if go or st.session_state.pop("go", False):
     if found is None:
         st.error("사용 한도에 도달했습니다. 저장소를 내려받으면 자기 키로 제한 없이 실행할 수 있습니다.")
         st.stop()
-    components.declare_component("graph", path=web_folder((app.HERE / "index.html").read_text(encoding="utf-8")))(result=found, key="graph", on_change=follow)
+    trail = st.session_state.trail
+    if not trail or trail[-1] != (question, people, schema):
+        trail = st.session_state.trail = [*trail, (question, people, schema)]
+    components.declare_component("graph", path=web_folder((app.HERE / "index.html").read_text(encoding="utf-8")))(result=found, before=trail[-2][0] if len(trail) > 1 else None, key="graph", on_change=follow)
     with st.container() if phone else beside:
         proof(found["triples"])
         info(found["cards"])
