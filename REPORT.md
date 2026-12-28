@@ -223,7 +223,9 @@ flowchart TD
 
 **크게 보기.** 처음에는 그래프 전체가 한 화면에 들어온다. 휠을 굴리면 마우스가 있는 자리를 중심으로 커지거나 작아지고, 끌면 옮겨진다. "전체 보기" 버튼을 누르면 처음으로 돌아간다. 왼쪽 패널은 버튼으로 접었다 펼칠 수 있어 그래프만 넓게 볼 수 있다.
 
-**그림에서 바로 이어 가기.** 그림 속 사람을 누르면 그 사람이 새 시작점이 된다. 오른쪽 버튼을 누르면 지금 시작점과의 연결 고리를 찾거나, 그 사람을 골라 두고 시작점을 옮겨 가며 다른 사람과 이을 수 있다. 그림에서 고른 이름은 그래프에 있는 이름이라 질문을 읽는 LLM을 건너뛴다. 그래서 시작점을 바꾸는 데는 LLM을 부르지 않고, 연결 고리를 찾을 때만 답을 쓰느라 한 번 부른다.
+**이어진 것만 보기.** 영화나 사람에 마우스를 올리면 이어진 것만 진하게 남는다. 누르면 그 상태가 고정되고, 다시 누르거나 빈 곳을 누르면 풀린다.
+
+**그림에서 바로 이어 가기.** 그림 속 사람을 오른쪽 버튼으로 누르면 그 사람을 새 시작점으로 삼거나, 지금 시작점과의 연결 고리를 찾거나, 그 사람을 골라 두고 시작점을 옮겨 가며 다른 사람과 이을 수 있다. 그림에서 고른 이름은 그래프에 있는 이름이라 질문을 읽는 LLM을 건너뛴다. 그래서 시작점을 바꾸는 데는 LLM을 부르지 않고, 연결 고리를 찾을 때만 답을 쓰느라 한 번 부른다.
 
 ### 화면 디자인의 근거
 
@@ -231,7 +233,7 @@ flowchart TD
 
 | 참고한 사람 | 가져온 원칙 | 이 화면에 적용한 것 |
 |---|---|---|
-| Nadieh Bremer ([별자리 작업](https://www.visualcinnamon.com/portfolio/royal-constellations), [기여자 네트워크](https://www.visualcinnamon.com/2025/01/github-top-contributor-network/)) | 곡선과 굵기로 중요한 연결을 구분하고, 고른 노드의 이웃만 남긴다 | 답에 적은 길은 굵은 곡선, 나머지는 가는 곡선. 마우스를 올리거나 키보드로 고르면 이웃만 진하게 보인다 |
+| Nadieh Bremer ([별자리 작업](https://www.visualcinnamon.com/portfolio/royal-constellations), [기여자 네트워크](https://www.visualcinnamon.com/2025/01/github-top-contributor-network/)) | 곡선과 굵기로 중요한 연결을 구분하고, 고른 노드의 이웃만 남긴다 | 답에 적은 길은 굵은 곡선, 나머지는 가는 곡선. 마우스를 올리거나 키보드로 고르면 이웃만 진하게 보이고, 누르면 고정된다 |
 | Giorgia Lupi ([Data Humanism](http://giorgialupi.com/data-humanism-my-manifesto-for-a-new-data-wold)) | 맥락과 불확실함을 숨기지 않는다 | 문서에서 찾은 영화와 사람을 빼지 않고 그리고, 인용문이 없는 근거는 무엇인지 화면에 적는다 |
 | Karri Saarinen과 Linear 팀 ([화면 개편 글](https://linear.app/now/behind-the-latest-design-refresh)) | 주변 요소를 눌러 본문을 앞세운다 | 카드 테두리를 없애고, 답과 그림만 크게 보인다 |
 | Saul Bass ([해설 글](https://www.smashingmagazine.com/2021/02/saul-bass-teach-web-design/), 2차 자료) | 적은 색, 큰 글자, 단순한 도형 | 검정·흰색·파랑·빨강에 회색만 쓰고, 단계 수를 가장 크게 적는다 |

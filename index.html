@@ -37,7 +37,7 @@ h2{font:400 23px/1.3 var(--show);margin:0 0 8px}[hidden]{display:none!important}
 svg text{font:14.5px var(--text);fill:var(--ink)}
 svg text.big{font:400 25px var(--show)}svg text.small{font-size:13.5px;fill:var(--dim)}svg .film text{fill:#fff;font-weight:600;font-size:14px}svg .film text.year{font-weight:400;font-size:12px;fill:#d5d8dd}
 svg g,svg path{transition:opacity .15s}svg.near [data-n]:not(.on){opacity:.13}
-.person{cursor:pointer}.person:hover text,.person:focus text{text-decoration:underline}
+svg g[data-n]{cursor:pointer}.person:hover text,.person:focus text{text-decoration:underline}
 #picked{background:var(--soft);padding:10px 14px;border-radius:4px;margin-top:8px}
 #proof{border-top:2px solid var(--ink);padding-top:10px}#proof summary{font:400 21px/1.3 var(--show)}#proof ul{list-style:none;margin:8px 0 0;padding:0;max-height:420px;overflow-y:auto;font-size:14.5px;line-height:1.5}#proof li{padding:8px 0;border-bottom:1px solid var(--line)}#proof b{display:block;font-weight:600}
 #menu{position:absolute;z-index:5;background:var(--card);border:1px solid var(--ink);border-radius:4px;padding:4px;box-shadow:0 8px 24px #0002;display:grid}
@@ -67,7 +67,7 @@ svg g,svg path{transition:opacity .15s}svg.near [data-n]:not(.on){opacity:.13}
 <section id="out" hidden aria-live="polite"><p id="big"></p><div><p id="answer"></p><p class="dim" id="meta"></p></div></section>
 <section id="graph" hidden><h2 id="title"></h2><p id="legend"></p><div id="svg"></div>
   <div id="zoom"><button type="button" data-by="1.4">확대 +</button><button type="button" data-by="0.714">축소 −</button><button type="button" data-by="0">전체 보기</button></div>
-  <p class="dim">휠로 확대·축소하고 끌어서 옮깁니다(휴대폰은 두 손가락). 사람을 누르면 그 사람이 시작점이 됩니다. 오른쪽 버튼(휴대폰은 길게 누르기)을 누르면 연결 고리를 찾습니다.</p>
+  <p class="dim">휠로 확대·축소하고 끌어서 옮깁니다(휴대폰은 두 손가락). 영화나 사람을 누르면 이어진 것만 남기고 고정되며, 다시 누르거나 빈 곳을 누르면 풀립니다. 사람을 오른쪽 버튼(휴대폰은 길게 누르기)으로 누르면 시작점을 바꾸거나 연결 고리를 찾습니다.</p>
   <p id="picked" hidden></p></section>
 </div>
 <details id="proof" open hidden><summary id="why"></summary><ul id="rows"></ul></details>
@@ -102,20 +102,32 @@ function film(n, x, y, max, box) {
   svg("text", {x, y: year ? y - 2 : y + 5, "text-anchor": "middle"}, box, text);
   if (year) svg("text", {x, y: y + 14, "text-anchor": "middle", class: "year"}, box, year);
 }
-// 올려 둔 노드와 바로 이어진 것만 남기고 흐리게 한다
+// 올려 둔 노드와 바로 이어진 것만 남기고 흐리게 한다. 누르면 고정하고, 다시 누르거나 빈 곳을 누르면 푼다
 function light(root, edges) {
   const all = [...root.querySelectorAll("[data-n]")];
+  let pinned = null;
   const on = id => {
     const near = new Set([id, ...edges.filter(e => e.a === id || e.b === id).flatMap(e => [e.a, e.b])]);
     for (const e of all) { const ids = JSON.parse(e.dataset.n); e.classList.toggle("on", ids.length === 2 ? ids.includes(id) : near.has(ids[0])); }
     root.classList.add("near");
   };
+  const off = () => root.classList.remove("near");
+  const pin = id => {
+    pinned = id === pinned ? null : id;
+    for (const g of root.querySelectorAll("g.person")) g.setAttribute("aria-pressed", JSON.parse(g.dataset.n)[0] === pinned);
+    if (pinned === null) off(); else on(pinned);
+  };
+  root.addEventListener("click", e => {
+    const g = e.target.closest("g[data-n]");
+    if (g) pin(JSON.parse(g.dataset.n)[0]); else if (pinned !== null) pin(pinned);
+  });
   for (const g of root.querySelectorAll("g[data-n]")) {
     const id = JSON.parse(g.dataset.n)[0];
-    g.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") on(id); });
-    g.addEventListener("pointerleave", () => root.classList.remove("near"));
-    g.addEventListener("focus", () => { if (g.matches(":focus-visible")) on(id); });
-    g.addEventListener("blur", () => root.classList.remove("near"));
+    g.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && pinned === null) on(id); });
+    g.addEventListener("pointerleave", () => { if (pinned === null) off(); });
+    g.addEventListener("focus", () => { if (pinned === null && g.matches(":focus-visible")) on(id); });
+    g.addEventListener("blur", () => { if (pinned === null) off(); });
+    g.addEventListener("keydown", e => { if (e.key === "Enter") pin(id); });
   }
 }
 // 휠·버튼·두 손가락으로 확대하고 끌어서 옮긴다. 그림은 그대로 두고 보이는 범위(viewBox)만 바꾼다
@@ -256,12 +268,10 @@ function openMenu(name, x, y) {
   menu.style.top = y + scrollY + "px";
   menu.firstChild.focus({preventScroll: true});
 }
-function person(n, root) {   // 노드 하나를 묶음으로 만든다. 사람만 누를 수 있다
+function person(n, root) {   // 노드 하나를 묶음으로 만든다. 사람만 오른쪽 버튼 메뉴가 있다
   const id = JSON.stringify([n.id]);
   if (n.kind !== "p") return svg("g", {"data-n": id, class: n.kind === "f" && !n.side ? "film" : ""}, root);
-  const g = svg("g", {class: "person", "data-n": id, tabindex: 0, role: "button", "aria-label": `${n.label} 시작점으로 보기`}, root);
-  g.addEventListener("click", () => follow([n.label]));
-  g.addEventListener("keydown", e => { if (e.key === "Enter") follow([n.label]); });
+  const g = svg("g", {class: "person", "data-n": id, tabindex: 0, role: "button", "aria-pressed": false, "aria-label": `${n.label}, 이어진 것만 보기`}, root);
   g.addEventListener("contextmenu", e => {
     e.preventDefault();
     const box = g.getBoundingClientRect(), mouse = e.clientX || e.clientY;
@@ -375,7 +385,7 @@ function show(d) {
     const other = p.nodes.some(n => !"pf".includes(n.kind)) ? [["o", "edge", "상·장르 등"]] : [];
     legend(p.center ? [["p", "a", p.center], ["f", "path", "출연·연출한 영화"], ["p", "b", "함께한 사람"], ...other]
       : [["p", "a", "시작"], ["p", "b", "도착"], ...(p.joined ? [["l", "path", "잇는 길"], ["f", "path", "영화"]] : []), ...other]);
-    if (p.center) $("meta").textContent = "문서에 있는 영화와 함께한 사람을 모두 그렸습니다. 이름 위에 마우스를 올리면 이어진 것만 진하게 보입니다.";
+    if (p.center) $("meta").textContent = "문서에 있는 영화와 함께한 사람을 모두 그렸습니다. 이름 위에 마우스를 올리면 이어진 것만 진하게 보이고, 누르면 고정됩니다.";
     (p.center ? drawOne : draw)(p);
     $("graph").hidden = false;
     first();
