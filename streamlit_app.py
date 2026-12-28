@@ -6,19 +6,21 @@
 import os
 import tempfile
 from datetime import date
+from html import escape
 from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
 from pydantic import ValidationError
 
-st.set_page_config(page_title="영화인 연결 고리", page_icon="🎬", layout="wide")
+st.set_page_config(page_title="영화인 연결 고리", page_icon="🎬", layout="wide", initial_sidebar_state=340)
 st.secrets.load_if_toml_exists()  # 배포 설정에 넣은 키를 환경변수로 올린다
 
 import app  # noqa: E402  (키를 올린 뒤에 불러야 한다)
 
 PER_VISIT, PER_DAY, KEEP = 20, 100, 500
-SCHEMAS = {"after": "바꾼 후: 인물과 영화만", "before": "바꾸기 전: 상·장르·배경까지"}
+SCHEMAS = {"plus": "보완", "after": "바꾼 후", "before": "바꾸기 전"}
+SCHEMA_NOTES = ["상·장르는 길 대신 정보로 보여 줌", "인물과 영화만", "상·장르·배경도 길로 씀"]
 EXAMPLES = ["송강호와 김민희는 몇 단계로 이어져?", "나홍진과 김민희는 몇 단계로 이어지나?", "송강호를 빼고 봉준호와 박찬욱을 이어 줘",
             "송강호와 고영남은 이어져?", "송강호가 받은 상은 뭐야?", "송강호"]
 
@@ -71,6 +73,14 @@ def pick(text: str) -> None:
     st.session_state.update(question=text, go=True)
 
 
+def info(cards: list[dict]) -> None:
+    """인물과 영화의 기본 정보. 이름은 문서에서 온 글자라 태그로 읽히지 않게 바꾼다."""
+    for c in cards:
+        lines = "".join(f"<dt style='margin:0;padding:0;opacity:.65'>{escape(k)}</dt><dd style='margin:0 0 7px;padding:0'>{escape(v)}</dd>" for k, v in c["lines"])
+        name = f"<h3 style='margin:0 0 6px;padding:10px 0 0;border-top:2px solid;font-size:21px'>{escape(c['name'])}</h3>"
+        st.html(f"{name}<dl style='margin:0;padding:0;font-size:14.5px;line-height:1.5'>{lines}</dl>")
+
+
 def again() -> None:
     """그래프를 바꾸면 마지막 질문을 새 그래프에서 다시 찾는다."""
     if "asked" in st.session_state:
@@ -78,18 +88,22 @@ def again() -> None:
         st.session_state.update(question=question, people=people, go=True)
 
 
-st.title("영화인 연결 고리")
-st.write("두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 영화를 잘 몰라도 길과 원문 근거를 따라가며 볼 수 있습니다.")
 if "question" not in st.session_state:   # 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
     st.session_state.update(question="송강호", people=["송강호"], go=True)
-with st.form("ask", border=False), st.container(horizontal=True, vertical_alignment="bottom"):
-    st.text_input("영화인 한 명이나 두 명", key="question", max_chars=200, placeholder=EXAMPLES[0])
-    go = st.form_submit_button("찾기", type="primary")
-with st.container(horizontal=True, gap="small"):
-    for text in EXAMPLES:
-        st.button(text, on_click=pick, args=(text,))
-schema = st.radio("어느 그래프에서 찾을까요?", SCHEMAS, format_func=SCHEMAS.get, horizontal=True, on_change=again)
-st.caption(f"같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다. 넣은 질문은 Anthropic으로 전송되니 개인 정보는 넣지 마세요. 한 번 접속하면 새 질문을 {PER_VISIT}번까지 할 수 있습니다.")
+# 휴대폰에서는 옆 패널이 접히거나 결과를 덮으므로 위아래로 놓는다
+phone = "Mobi" in (st.context.headers.get("User-Agent") or "")
+with st.container() if phone else st.sidebar:
+    st.title("영화인 연결 고리", anchor=False)
+    st.write("두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 같은 영화를 함께하면 1단계입니다.")
+    with st.form("ask", border=False):
+        st.text_input("영화인 한 명이나 두 명", key="question", max_chars=200, placeholder=EXAMPLES[0])
+        go = st.form_submit_button("찾기", type="primary", width="stretch")
+    with st.expander("예시 질문"):
+        for text in EXAMPLES:
+            st.button(text, on_click=pick, args=(text,), width="stretch")
+    schema = st.radio("어느 그래프에서 찾을까요?", SCHEMAS, format_func=SCHEMAS.get, captions=SCHEMA_NOTES, on_change=again)
+    beside = st.container()
+    st.caption(f"위키백과 문서 80건 안에서만 찾습니다. 넣은 질문은 Anthropic으로 전송되니 개인 정보는 넣지 마세요. 한 번 접속하면 새 질문을 {PER_VISIT}번까지 할 수 있습니다.")
 if go or st.session_state.pop("go", False):
     question, people = st.session_state.question.strip(), st.session_state.pop("people", [])
     st.session_state.asked = (question, people)
@@ -105,3 +119,5 @@ if go or st.session_state.pop("go", False):
         st.error("사용 한도에 도달했습니다. 저장소를 내려받으면 자기 키로 제한 없이 실행할 수 있습니다.")
         st.stop()
     components.declare_component("graph", path=web_folder((app.HERE / "index.html").read_text(encoding="utf-8")))(result=found, key="graph", on_change=follow)
+    with st.container() if phone else beside:
+        info(found["cards"])

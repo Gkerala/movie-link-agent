@@ -8,16 +8,18 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from agent import SHOWN_PATHS, ask, label, movie_graph
+import build_graph as gr
+from agent import SHOWN_PATHS, ask, info_graph, label, movie_graph
 
 HERE = Path(__file__).parent
 SIDE_NODES = 9   # 양쪽에 보여 줄, 길 밖의 이웃 수
+CARD_NAMES = 5   # 정보 칸 한 줄에 적는 이름 수
 app = FastAPI(title="영화인 연결 고리")
 
 
 class Ask(BaseModel):
     question: str = Field(min_length=2, max_length=200)
-    schema_name: Literal["before", "after"] = "after"
+    schema_name: Literal["before", "after", "plus"] = "plus"
     people: list[Annotated[str, Field(min_length=1, max_length=90)]] = Field(default=[], max_length=2)   # 그림에서 고른 사람
 
 
@@ -57,6 +59,26 @@ def picture_one(g: nx.Graph, me: str, result: dict) -> dict:
             "edges": [{"a": a, "b": b} for a, b in edges]}
 
 
+def card(schema: str, n: str) -> dict:
+    """왼쪽 칸에 적을 인물이나 영화 하나의 정보. 상, 장르 등은 그 스키마가 담고 있을 때만 적는다."""
+    g, info = movie_graph(schema), info_graph(schema)
+    lines = []
+    if n[0] == "p" and n in g:
+        found = gr.around(g, n)
+        lines.append(["문서 속 영화", f"{len(found['films'])}편"])
+        if found["people"]:
+            lines.append(["자주 함께한 사람", ", ".join(f"{label(g, m)}({c}편)" for m, c in found["people"][:3])])
+    for relation in info.graph["relations"]:
+        if relation == "ACTED_IN" or (relation == "DIRECTED" and n[0] == "p"):
+            continue
+        near = [m for m in info[n] if relation in info.edges[n, m]["relations"]]
+        near.sort(key=lambda m: (-len(info.edges[n, m]["evidence"]), m))   # 근거가 많은 것부터
+        if near:
+            more = f" 외 {len(near) - CARD_NAMES}개" if len(near) > CARD_NAMES else ""
+            lines.append([gr.ROLE[relation], ", ".join(info.nodes[m]["name"] for m in near[:CARD_NAMES]) + more])
+    return {"name": label(info, n), "kind": n[0], "lines": lines}
+
+
 @app.get("/")
 def home() -> FileResponse:
     return FileResponse(HERE / "index.html")
@@ -71,6 +93,8 @@ def answer(body: Ask) -> dict:
     else:
         show = s.get("intent") == "connect" and len(s.get("ends", [])) == 2 and s["ends"][0] != s["ends"][1]
         drawn = picture(g, s["ends"], result.get("paths", [])[:SHOWN_PATHS]) if show else None
+    first = (result.get("paths") or [[]])[0]
+    about = [*s.get("ends", []), *(n for n in first if n[0] == "f")]   # 물은 대상과 첫 길의 영화
     return {"status": s["status"], "answer": s["answer"], "answer_by": s["answer_by"], "steps": result.get("steps"),
             "path_count": len(result.get("paths", [])), "more": result.get("more", False), "triples": s.get("triples", []),
-            "picture": drawn}
+            "picture": drawn, "cards": [card(body.schema_name, n) for n in dict.fromkeys(about)]}

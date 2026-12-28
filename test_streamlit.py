@@ -5,7 +5,8 @@ from streamlit.testing.v1 import AppTest
 import agent
 import app
 
-FAKE = {"status": "ok", "answer": "답</script>", "answer_by": "llm", "steps": 1, "path_count": 1, "more": False, "triples": [], "picture": None}
+FAKE = {"status": "ok", "answer": "답</script>", "answer_by": "llm", "steps": 1, "path_count": 1, "more": False, "triples": [], "picture": None,
+        "cards": [{"name": "〈가*나〉", "kind": "f", "lines": [["장르", "<b>공포</b>"]]}]}
 
 
 @pytest.fixture
@@ -70,3 +71,9 @@ def test_changing_graph_asks_last_question_again(screen):
     at = ask(at, "질문 하나")
     at = at.radio[0].set_value("before").run()
     assert calls == ["질문 하나", "질문 하나"] and not at.exception
+
+
+def test_panel_holds_input_and_facts_as_plain_text(screen):
+    at, _ = screen
+    assert at.sidebar.text_input(key="question") and at.sidebar.radio[0].value == "plus"
+    assert any("&lt;b&gt;공포" in h.proto.body for h in at.sidebar.get("html"))

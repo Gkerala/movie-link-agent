@@ -11,9 +11,10 @@
 :root{--card:#fff;--soft:#f3f4f6;--ink:#141414;--dim:#565b63;--line:#e1e4e8;--edge:#8a9099;--a:#1f5fbf;--b:#d13f1e;--path:#141414;
   --show:"Black Han Sans","Malgun Gothic",sans-serif;--text:"IBM Plex Sans KR","Malgun Gothic",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--card);color:var(--ink);font:16px/1.6 var(--text)}
-main{max-width:1180px;margin:0 auto;padding:36px 20px 60px}
-h1{font:400 44px/1.1 var(--show);margin:0 0 8px}p{margin:0}.dim{color:var(--dim);font-size:14.5px}
+body{margin:0;word-break:keep-all;overflow-wrap:anywhere;background:var(--card);color:var(--ink);font:16px/1.6 var(--text)}
+main{display:grid;grid-template:"panel result" auto "cards result" 1fr/300px minmax(0,1fr);gap:28px 40px;max-width:1560px;margin:0 auto;padding:32px 28px 60px}
+#panel{grid-area:panel}#cards{grid-area:cards}#result{grid-area:result}
+h1{font:400 38px/1.1 var(--show);margin:0 0 8px}p{margin:0}.dim{color:var(--dim);font-size:14.5px}
 form{display:flex;gap:8px;margin:20px 0 10px;flex-wrap:wrap}
 input[type=text]{flex:1 1 260px;min-width:0;padding:12px 14px;border:1px solid var(--edge);border-radius:4px;font:inherit;background:var(--card);color:var(--ink)}
 button{font:inherit;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
@@ -21,16 +22,17 @@ button:hover{border-color:var(--ink)}
 button.go{background:var(--ink);color:#fff;border-color:var(--ink);padding:12px 24px;font-weight:600}
 button:disabled{opacity:.5;cursor:wait}
 :focus-visible{outline:3px solid var(--a);outline-offset:2px}
-fieldset{border:0;padding:0;margin:14px 0 0;display:flex;gap:4px 18px;flex-wrap:wrap}input[type=radio]{accent-color:var(--ink)}
-.examples{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}.examples button{font-size:14px;padding:4px 10px}
-section{margin-top:36px}
+fieldset{border:0;padding:0;margin:18px 0 0;display:grid;gap:6px}fieldset small{display:block;padding-left:22px;color:var(--dim)}input[type=radio]{accent-color:var(--ink)}
+summary{cursor:pointer}.examples{margin-top:8px;display:grid;gap:6px}.examples button{font-size:14px;padding:5px 10px;text-align:left}
+section+section{margin-top:30px}
+#cards article{border-top:2px solid var(--ink);padding:12px 0 18px}#cards h3{font:400 21px/1.3 var(--show);margin:0 0 6px}dl{margin:0;font-size:14.5px;line-height:1.5}dt{color:var(--dim)}dd{margin:0 0 7px}
 #out{display:flex;gap:8px 28px;align-items:center;flex-wrap:wrap}#out>div{flex:1 1 320px}
 #big{font:400 76px/1 var(--show);white-space:nowrap}
 #answer{font-size:19px;max-width:44em}
 h2{font:400 23px/1.3 var(--show);margin:0 0 8px}[hidden]{display:none!important}
 #legend{display:flex;gap:4px 20px;flex-wrap:wrap;font-size:14.5px}#legend span{display:flex;align-items:center;gap:7px}
 #legend i{width:14px;height:14px;background:var(--c)}#legend .p{border-radius:50%}#legend .f{width:24px}#legend .o{width:11px;height:11px;transform:rotate(45deg)}#legend .l{width:26px;height:5px}
-.scroll{overflow-x:auto;margin:8px 0}svg{display:block;width:100%;min-width:860px;height:auto}
+.scroll{overflow-x:auto;margin:8px 0}svg{display:block;width:100%;min-width:760px;height:auto}
 svg text{font:14.5px var(--text);fill:var(--ink)}
 svg text.big{font:400 25px var(--show)}svg text.small{font-size:13.5px;fill:var(--dim)}svg .film text{fill:#fff;font-weight:600;font-size:14px}svg .film text.year{font-weight:400;font-size:12px;fill:#d5d8dd}
 svg g,svg path{transition:opacity .15s}svg.near [data-n]:not(.on){opacity:.13}
@@ -39,28 +41,35 @@ svg g,svg path{transition:opacity .15s}svg.near [data-n]:not(.on){opacity:.13}
 table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:400;font-size:14px;color:var(--dim)}th,td{text-align:left;padding:10px 18px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}td:nth-child(-n+3){font-weight:600}td:first-child{white-space:nowrap}
 #menu{position:absolute;z-index:5;background:var(--card);border:1px solid var(--ink);border-radius:4px;padding:4px;box-shadow:0 8px 24px #0002;display:grid}
 #menu button{border:0;text-align:left;font-size:15px}#menu button:hover,#menu button:focus{background:var(--soft)}
+@media(max-width:900px){main{grid-template:"panel" auto "result" auto "cards" auto/minmax(0,1fr);padding:24px 18px 48px}}
 @media(max-width:640px){#big{font-size:56px}h1{font-size:36px}thead{display:none}tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}td{display:inline;border:0;padding:0 8px 0 0}td:last-child{display:block;padding-top:4px}}
 @media(prefers-reduced-motion:reduce){svg g,svg path{transition:none}}
 </style>
 </head>
 <body><main>
+<div id="panel">
 <h1>영화인 연결 고리</h1>
 <p class="dim">두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다.</p>
 <form id="form">
   <input type="text" id="q" maxlength="200" required aria-label="질문" value="송강호와 김민희는 몇 단계로 이어져?">
   <button class="go">찾기</button>
 </form>
+<details><summary>예시 질문</summary><div class="examples" id="examples"></div></details>
 <fieldset><legend class="dim">어느 그래프에서 찾을까요?</legend>
-  <label><input type="radio" name="schema" value="after" checked> 바꾼 후: 인물과 영화만</label>
-  <label><input type="radio" name="schema" value="before"> 바꾸기 전: 상·장르·배경까지</label>
+  <label><input type="radio" name="schema" value="plus" checked> 보완<small>상·장르는 길 대신 정보로 보여 줌</small></label>
+  <label><input type="radio" name="schema" value="after"> 바꾼 후<small>인물과 영화만</small></label>
+  <label><input type="radio" name="schema" value="before"> 바꾸기 전<small>상·장르·배경도 길로 씀</small></label>
 </fieldset>
-<div class="examples" id="examples"></div>
+</div>
+<div id="result">
 <section id="out" hidden aria-live="polite"><p id="big"></p><div><p id="answer"></p><p class="dim" id="meta"></p></div></section>
 <section id="graph" hidden><h2 id="title"></h2><p id="legend"></p><div class="scroll" id="svg"></div>
   <p class="dim">사람을 누르면 그 사람이 시작점이 됩니다. 오른쪽 버튼(휴대폰은 길게 누르기)을 누르면 연결 고리를 찾습니다.</p>
   <p id="picked" hidden></p></section>
 <section id="proof" hidden><h2>근거가 된 원문</h2><div class="scroll"><table>
   <thead><tr><th>출발</th><th>관계</th><th>도착</th><th>위키백과 원문</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</div>
+<div id="cards"></div>
 </main>
 <div id="menu" role="menu" hidden></div>
 <script>
@@ -263,7 +272,18 @@ function rows(list) {
   }));
 }
 
+function cards(list) {   // 인물과 영화의 기본 정보. streamlit_app.py에서는 왼쪽 패널이 대신 그린다
+  $("cards").replaceChildren(...list.map(c => {
+    const box = document.createElement("article"), head = document.createElement("h3"), dl = document.createElement("dl");
+    head.textContent = c.name;
+    for (const [k, v] of c.lines) for (const [tag, text] of [["dt", k], ["dd", v]]) dl.append(Object.assign(document.createElement(tag), {textContent: text}));
+    box.append(head, dl);
+    return box;
+  }));
+}
+
 function show(d) {
+  cards(d.cards);
   busy = false; center = d.picture?.center ?? null;
   $("out").hidden = false; $("graph").hidden = $("proof").hidden = $("menu").hidden = true;
   $("answer").textContent = d.answer; $("meta").textContent = "";
@@ -288,6 +308,7 @@ async function search(people = []) {
   busy = true;
   const button = document.querySelector(".go");
   button.disabled = true;
+  $("cards").replaceChildren();
   $("out").hidden = false; $("graph").hidden = $("proof").hidden = $("big").hidden = true;
   $("answer").textContent = "길을 찾는 중입니다…"; $("meta").textContent = "";
   try {
@@ -307,14 +328,14 @@ for (const text of EXAMPLES) {
   $("examples").append(b);
 }
 if (EMBED) {
-  for (const e of document.querySelectorAll("h1, h1 + p, form, fieldset, .examples")) e.hidden = true;
-  document.querySelector("main").style.padding = "0 4px 20px"; document.querySelector("section").style.marginTop = "8px";
+  $("panel").hidden = $("cards").hidden = true;
+  document.querySelector("main").style.cssText = "display:block;padding:0 4px 20px";
   addEventListener("message", e => { if (e.source === window.parent && e.data.type === "streamlit:render") show(e.data.args.result); });
   new ResizeObserver(() => tell("setFrameHeight", {height: document.querySelector("main").offsetHeight + 8})).observe(document.querySelector("main"));
   tell("componentReady", {apiVersion: 1});
 }
 const start = new URLSearchParams(location.search);   // 예: ?q=질문&schema=before
-if (start.get("schema") === "before") document.querySelector("[value=before]").checked = true;
+for (const r of document.querySelectorAll("[name=schema]")) if (r.value === start.get("schema")) r.checked = true;
 if (start.get("q")) { $("q").value = start.get("q"); search(); }
 else if (!EMBED) follow(["송강호"]);   // 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
 </script></body></html>

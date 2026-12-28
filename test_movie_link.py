@@ -77,8 +77,7 @@ def test_award_joins_people_only_before_the_change():
 
 
 def use_graph(monkeypatch):
-    for module in (agent, app):
-        monkeypatch.setattr(module, "movie_graph", lambda schema: build(ROWS, {}, schema))
+    monkeypatch.setattr(agent, "load_graph", lambda schema: build(ROWS, {}, schema))
 
 
 def test_unknown_name_is_not_replaced(monkeypatch):
@@ -92,6 +91,17 @@ def test_fact_needs_relation_in_schema(monkeypatch):
     q = {"intent": "fact", "subject": "가", "subject_kind": "person", "relation": "WON_AWARD", "ends": ["p:가"]}
     assert agent.facts({**q, "schema": "after"})["status"] == "no_schema"
     assert [t["t"] for t in agent.facts({**q, "schema": "before"})["triples"]] == ["[큰상]"]
+
+
+def test_plus_answers_facts_but_awards_never_shorten_a_path(monkeypatch):
+    use_graph(monkeypatch)
+    q = {"intent": "fact", "subject": "가", "subject_kind": "person", "relation": "WON_AWARD", "schema": "plus"}
+    assert "큰상" in agent.facts(q | agent.lookup(q))["answer"]
+    linked = app.answer(app.Ask(question="그림에서 고름", people=["가", "라"], schema_name="plus"))
+    assert linked["status"] == "disconnected"
+    cards = {schema: dict(app.card(schema, "p:가")["lines"]) for schema in ("before", "after", "plus")}
+    assert cards["plus"]["수상"] == cards["before"]["수상"] == "큰상" and "수상" not in cards["after"]
+    assert cards["plus"]["문서 속 영화"] == cards["after"]["문서 속 영화"]
 
 
 def test_answer_check_catches_missing_wrong_and_extra_names():

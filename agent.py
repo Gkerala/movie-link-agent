@@ -1,9 +1,10 @@
 """영화인 연결 고리 에이전트.
 
 질문 이해(LLM) -> 이름 찾기(코드) -> 길, 한 사람 둘레, 사실 가운데 하나 찾기(코드) -> 답 쓰기(LLM) -> 답 검사(코드)
-조회 결과가 비면 답 쓰기 LLM을 부르지 않는다. schema로 바꾸기 전(before)과 후(after)의 그래프를 고른다.
+조회 결과가 비면 답 쓰기 LLM을 부르지 않는다. schema로 그래프를 고른다.
+before: 바꾸기 전 / after: 바꾼 후 / plus: 길은 after에서, 상·장르 같은 사실은 before에서 찾는다
 
-python agent.py "송강호와 김민희는 몇 단계로 이어져?" [before|after]
+python agent.py "송강호와 김민희는 몇 단계로 이어져?" [before|after|plus]
 """
 import sys
 from difflib import get_close_matches
@@ -54,7 +55,7 @@ class Question(BaseModel):
 
 class State(TypedDict, total=False):
     question: str
-    schema: str          # before / after
+    schema: str          # before / after / plus
     intent: str
     people: list[str]
     subject: str | None
@@ -72,8 +73,18 @@ class State(TypedDict, total=False):
 
 
 @lru_cache(maxsize=2)
-def movie_graph(schema: str):
+def load_graph(schema: str):
     return gr.load(schema)
+
+
+def movie_graph(schema: str):
+    """길과 함께한 사람을 찾는 그래프."""
+    return load_graph("before" if schema == "before" else "after")
+
+
+def info_graph(schema: str):
+    """상, 장르 같은 사실을 찾는 그래프. plus에서는 길을 찾지 않는 원래 그래프를 본다. 두 그래프에서 같은 노드는 id가 같다."""
+    return load_graph("after" if schema == "after" else "before")
 
 
 def client() -> anthropic.Anthropic:
@@ -131,7 +142,7 @@ def understand(s: State) -> dict:
 
 def lookup(s: State) -> dict:
     """질문의 이름을 그래프에서 찾는다. 비슷한 이름으로 바꿔치기하지 않고 후보만 알려 준다."""
-    g = movie_graph(s["schema"])
+    g = (info_graph if s["intent"] == "fact" else movie_graph)(s["schema"])
     if s["intent"] == "fact":
         wanted = [(s["subject"], s["subject_kind"][0])]
     else:
@@ -154,7 +165,7 @@ def lookup(s: State) -> dict:
 
 def facts(s: State) -> dict:
     """한 노드에서 묻는 관계 한 칸만 본다. 스키마에 없는 관계면 없다고 말한다. LLM을 부르지 않는다."""
-    g, name = movie_graph(s["schema"]), gr.ROLE[s["relation"]]
+    g, name = info_graph(s["schema"]), gr.ROLE[s["relation"]]
     if s["relation"] not in g.graph["relations"]:
         return {"status": "no_schema", "answer_by": "template",
                 "answer": f"이 그래프는 인물과 영화, 연출·출연 관계만 담고 있어 {name} 정보는 답할 수 없습니다."}
