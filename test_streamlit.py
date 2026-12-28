@@ -84,17 +84,16 @@ def test_picking_one_person_is_free_but_two_are_counted(screen):
 def test_reload_keeps_last_question_and_bad_address_starts_over(screen):
     at, calls = screen
     at = ask(at, "황정민")
-    at = at.radio[0].set_value("before").run()
     url = dict(at.query_params)
     calls.clear()
-    for params, question, schema in [(url, "황정민", "before"), ({"q": "가", "g": "plus"}, "송강호", "plus"), ({"q": "황정민", "g": "없음"}, "송강호", "plus")]:
+    for params, question in [(url, "황정민"), (url | {"g": ["before"]}, "황정민"), ({"q": "가"}, "송강호")]:   # g는 그래프를 고르던 예전 주소
         new = AppTest.from_file("streamlit_app.py", default_timeout=30)
         for k, v in params.items():
             new.query_params[k] = v
         new.run()
         assert not new.exception and not new.error
-        assert (new.text_input(key="question").value, new.radio[0].value) == (question, schema)
-    assert calls == ["송강호", "송강호"]   # 저장한 답이 있으면 새로고침해도 LLM을 다시 부르지 않는다
+        assert new.text_input(key="question").value == question and not new.radio
+    assert calls == ["송강호"]   # 저장한 답이 있으면 새로고침해도 LLM을 다시 부르지 않는다
 
 
 def test_trail_remembers_each_question_once(screen):
@@ -111,15 +110,8 @@ def test_choosing_name_from_list_is_free(screen):
     assert calls == ["황정민"] and "used" not in at.session_state and at.selectbox(key="who").value is None and not at.exception
 
 
-def test_changing_graph_asks_last_question_again(screen):
-    at, calls = screen
-    at = ask(at, "질문 하나")
-    at = at.radio[0].set_value("before").run()
-    assert calls == ["질문 하나", "질문 하나"] and not at.exception
-
-
 def test_panel_holds_input_and_facts_as_plain_text(screen):
     at, _ = screen
-    assert at.sidebar.text_input(key="question") and at.sidebar.radio[0].value == "plus"
+    assert at.sidebar.text_input(key="question")
     assert any("&lt;b&gt;공포" in h.proto.body for h in at.sidebar.get("html"))
     assert any("&lt;i&gt;원문" in h.proto.body and "출연" in h.proto.body for h in at.sidebar.get("html"))

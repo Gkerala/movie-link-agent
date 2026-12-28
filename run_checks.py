@@ -1,7 +1,7 @@
-"""확인 문항을 바꾸기 전, 후, 보완(plus) 에이전트에 넣는다. 자동으로 보는 것은 상태와 단계 수뿐이고, 최종 판정은 사람이 읽고 적는다.
+"""확인 문항을 바꾸기 전과 후의 에이전트에 넣는다. 자동으로 보는 것은 상태와 단계 수뿐이고, 최종 판정은 사람이 읽고 적는다.
 
-python run_checks.py         # 셋 모두. output/checks_result.json, 화면에 표
-python run_checks.py plus    # 적은 것만 다시 하고 나머지 결과는 그대로 둔다
+python run_checks.py         # 둘 다. output/checks_result.json, 화면에 표
+python run_checks.py after   # 적은 것만 다시 하고 나머지 결과는 그대로 둔다
 """
 import csv
 import json
@@ -13,7 +13,7 @@ from agent import ask, describe, movie_graph
 
 HERE = Path(__file__).parent
 OUT = HERE / "output/checks_result.json"
-SCHEMAS = ("before", "after", "plus")
+SCHEMAS = ("before", "after")
 WORKERS = 5
 
 

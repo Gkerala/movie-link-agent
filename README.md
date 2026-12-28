@@ -8,7 +8,7 @@
 
 **데모:** https://movie-link-agent.streamlit.app (설치 없이 바로 써 볼 수 있습니다)
 
-![데모 화면](output/demo_plus.png)
+![데모 화면](output/demo_path.png)
 
 ## 결과
 
@@ -21,7 +21,7 @@
 | 확인 문항 10건, 2차 판정 (맞음 / 일부 맞음 / 틀림) | 1 / 2 / 7 | 7 / 1 / 2 |
 | 같은 문항, 내가 한 3차 판정 | 1 / 2 / 7 | 8 / 0 / 2 |
 
-바꾼 그래프만 쓰면 상과 장르는 답하지 못합니다. 그래서 데모의 기본값("상·장르 포함")은 길은 바꾼 그래프에서, 상·장르 같은 정보는 원래 그래프에서 찾습니다. 같은 문항으로 다시 재면 8 / 2 / 0이지만, 틀린 문항을 보고 고친 뒤의 점수입니다. 설계와 문항별 원인은 [REPORT.md](REPORT.md)에 있습니다.
+데모는 바꾼 그래프만 씁니다. 대신 상과 장르를 물으면 추측하지 않고 답할 수 없다고 말합니다. 설계와 문항별 원인은 [REPORT.md](REPORT.md)에 있습니다.
 
 ## 실행
 
@@ -34,11 +34,11 @@ python -m uvicorn app:app --port 8010     # http://127.0.0.1:8010
 질문 하나에 Claude(`claude-opus-5-6`)를 최대 두 번 부르며 요금이 나옵니다. `.env`는 저장소에 올라가지 않습니다. 제공 삼중항은 처음 실행할 때 자동으로 내려받습니다.
 
 ```bash
-python agent.py "송강호와 김민희는 몇 단계로 이어져?" before   # 터미널에서 묻기 (before / after / plus)
+python agent.py "송강호와 김민희는 몇 단계로 이어져?" before   # 터미널에서 묻기 (before / after)
 python build_graph.py      # 개수 변화 표
 python visualize.py        # 전후 시각화 HTML
 streamlit run streamlit_app.py   # 인터넷 배포용 화면
-python run_checks.py       # 확인 문항 넣기 (뒤에 plus를 적으면 그것만)
+python run_checks.py       # 확인 문항 넣기 (뒤에 after를 적으면 그것만)
 python -m pytest -q        # LLM을 부르지 않는 검사
 ```
 

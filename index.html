@@ -22,7 +22,6 @@ button:hover{border-color:var(--ink)}
 button.go{background:var(--ink);color:#fff;border-color:var(--ink);padding:12px 24px;font-weight:600}
 button:disabled{opacity:.5;cursor:wait}
 :focus-visible{outline:3px solid var(--a);outline-offset:2px}
-fieldset{border:0;padding:0;margin:18px 0 0;display:grid;gap:6px}fieldset small{display:block;padding-left:22px;color:var(--dim)}input[type=radio]{accent-color:var(--ink)}
 summary{cursor:pointer}.examples{margin-top:8px;display:grid;gap:6px}.examples button{font-size:14px;padding:5px 10px;text-align:left}
 section+section{margin-top:30px}
 #cards article{border-top:2px solid var(--ink);padding:12px 0 18px}#cards h3{font:400 21px/1.3 var(--show);margin:0 0 6px}dl{margin:0;font-size:14.5px;line-height:1.5}dt{color:var(--dim)}dd{margin:0 0 7px}
@@ -31,7 +30,7 @@ section+section{margin-top:30px}
 #answer{font-size:19px;max-width:44em}
 h2{font:400 23px/1.3 var(--show);margin:0}[hidden]{display:none!important}
 #legend{display:flex;gap:4px 20px;flex-wrap:wrap;font-size:14.5px}#legend span{display:flex;align-items:center;gap:7px}
-#legend i{width:14px;height:14px;background:var(--c)}#legend .p{border-radius:50%}#legend .f{width:24px}#legend .o{width:11px;height:11px;transform:rotate(45deg)}#legend .l{width:26px;height:5px}
+#legend i{width:14px;height:14px;background:var(--c)}#legend .p{border-radius:50%}#legend .f{width:24px}#legend .l{width:26px;height:5px}
 #svg{position:relative;margin:8px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden}svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}svg:active{cursor:grabbing}
 #tools{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center}#zoom{display:flex;flex:1 1 390px;justify-content:flex-end;gap:6px;flex-wrap:wrap}#zoom button,#fold,#now button{padding:5px 12px;font-size:14.5px}
 #zoom input{flex:0 1 165px;padding:5px 12px;font-size:14.5px}#back{max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -59,11 +58,6 @@ svg g[data-n]{cursor:pointer}.person:hover text,.person:focus text{text-decorati
   <button class="go">찾기</button>
 </form>
 <details><summary>예시 질문</summary><div class="examples" id="examples"></div></details>
-<fieldset><legend class="dim">어느 그래프에서 찾을까요?</legend>
-  <label><input type="radio" name="schema" value="plus" checked> 상·장르 포함 (추천)<small>길은 함께한 영화로만 잇고, 상·장르는 정보로 보여 줌</small></label>
-  <label><input type="radio" name="schema" value="after"> 바꾼 후<small>인물과 영화만</small></label>
-  <label><input type="radio" name="schema" value="before"> 바꾸기 전<small>상·장르·배경도 길로 씀</small></label>
-</fieldset>
 </div>
 <div id="result">
 <button type="button" id="fold" aria-expanded="true">« 패널 접기</button>
@@ -80,10 +74,10 @@ svg g[data-n]{cursor:pointer}.person:hover text,.person:focus text{text-decorati
 <div id="menu" role="menu" hidden></div>
 <script>
 const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
-const EXAMPLES = ["봉준호랑 박찬욱 사이에는 누가 있어?", "나홍진과 김민희는 몇 단계로 이어지나?", "송강호를 빼고 봉준호와 박찬욱을 이어 줘", "송강호와 고영남은 이어져?", "송강호가 받은 상은 뭐야?", "송강호"];
+const EXAMPLES = ["봉준호랑 박찬욱 사이에는 누가 있어?", "나홍진과 김민희는 몇 단계로 이어지나?", "송강호를 빼고 봉준호와 박찬욱을 이어 줘", "송강호와 고영남은 이어져?", "송강호"];
 const W = 1160;
 const EMBED = window.parent !== window;   // streamlit_app.py 안에서는 결과만 보여 주고, 누른 사람을 알려 준다
-const RELATION = {DIRECTED:"연출", ACTED_IN:"출연", WON_AWARD:"수상", HAS_GENRE:"장르", HAS_THEME:"소재", SET_IN:"배경", PRODUCED_OR_DISTRIBUTED_BY:"제작·배급"};
+const RELATION = {DIRECTED:"연출", ACTED_IN:"출연"};
 
 function svg(tag, attrs, parent, text) {
   const e = document.createElementNS(NS, tag);
@@ -252,7 +246,7 @@ function draw(p) {
     if (n.column !== null && n.kind === "f") { film(n, x, y, room, box); svg("title", {}, box, n.label); continue; }
     const shape = {fill: tone(n), stroke: "var(--card)", "stroke-width": 2};
     const mark = n.kind === "p" ? svg("circle", {cx: x, cy: y, r, ...shape}, box)
-      : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape, ...(n.kind === "f" ? {} : {transform: `rotate(45 ${x} ${y})`})}, box);
+      : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape}, box);
     svg("title", {}, mark, n.label);
     if (n.side) svg("text", {x: x + (n.side === "left" ? -11 : 11), y: y + 4, "text-anchor": n.side === "left" ? "end" : "start", class: "small", ...HALO}, box, n.label.replace(/\(\d{4}\)$/, ""));
     else svg("text", {x, y: y + r + (end ? 27 : 19), "text-anchor": "middle", class: end ? "big" : "", ...HALO}, box, short(n.label));
@@ -299,7 +293,7 @@ function now() {   // 누른 것이 무엇과 이어졌고 무엇을 할 수 있
     return;
   }
   const ids = new Set(drawn.edges.filter(e => e.a === n.id || e.b === n.id).map(e => e.a === n.id ? e.b : e.a)), near = drawn.nodes.filter(m => ids.has(m.id));
-  const groups = [["영화", "편", m => m.kind === "f"], ["사람", "명", m => m.kind === "p"], ["상·장르 등", "개", m => !"pf".includes(m.kind)]].map(([k, unit, is]) => [k, unit, near.filter(is)]).filter(g => g[2].length);
+  const groups = [["영화", "편", m => m.kind === "f"], ["사람", "명", m => m.kind === "p"]].map(([k, unit, is]) => [k, unit, near.filter(is)]).filter(g => g[2].length);
   $("about").replaceChildren(Object.assign(document.createElement("b"), {textContent: n.label}), groups.map(([k, unit, list]) => ` · 이어진 ${k} ${list.length}${unit}: ${list.map(m => m.label).join(", ")}`).join(""));
   $("about").scrollTop = 0;
   $("todo").replaceChildren(...[...(n.kind === "p" ? actions(n.label) : []), ["풀기", () => pin(n.id)]].map(button));
@@ -335,7 +329,6 @@ $("back").addEventListener("click", () => {
   trail.pop();
   const last = trail.pop();
   $("q").value = last.q;
-  document.querySelector(`[name=schema][value=${last.schema}]`).checked = true;
   search(last.people);
 });
 
@@ -445,9 +438,8 @@ function show(d) {
   if (d.picture) {
     const p = d.picture;
     $("title").textContent = p.center ? "함께한 영화와 사람" : p.joined ? "두 사람이 이어지는 길" : "두 사람의 주변 그래프";
-    const other = p.nodes.some(n => !"pf".includes(n.kind)) ? [["o", "edge", "상·장르 등"]] : [];
-    legend(p.center ? [["p", "a", p.center], ["f", "path", "출연·연출한 영화"], ["p", "b", "함께한 사람"], ...other]
-      : [["p", "a", "시작"], ["p", "b", "도착"], ...(p.joined ? [["l", "path", "잇는 길"], ["f", "path", "영화"]] : []), ...other]);
+    legend(p.center ? [["p", "a", p.center], ["f", "path", "출연·연출한 영화"], ["p", "b", "함께한 사람"]]
+      : [["p", "a", "시작"], ["p", "b", "도착"], ...(p.joined ? [["l", "path", "잇는 길"], ["f", "path", "영화"]] : [])]);
     if (p.center) $("meta").textContent = "문서에 있는 영화와 함께한 사람을 모두 그렸습니다. 두 편 이상 함께한 사람은 점이 크고 이름이 굵습니다.";
     drawn = p;
     $("graph").hidden = false;
@@ -466,7 +458,7 @@ function before(q) {   // 되돌아갈 질문을 버튼에 적는다
   $("back").textContent = $("back").title = `← ${q}`;
 }
 async function search(people = []) {
-  const asked = {q: $("q").value, people, schema: document.querySelector("[name=schema]:checked").value}, last = trail.at(-1);
+  const asked = {q: $("q").value, people}, last = trail.at(-1);
   if (JSON.stringify(asked) !== JSON.stringify(last)) trail.push(asked);
   before(trail.at(-2)?.q);
   busy = true;
@@ -477,7 +469,7 @@ async function search(people = []) {
   $("answer").textContent = "길을 찾는 중입니다…"; $("meta").textContent = "";
   try {
     const res = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question: $("q").value, people, schema_name: document.querySelector("[name=schema]:checked").value})});
+      body: JSON.stringify({question: $("q").value, people})});
     if (!res.ok) throw new Error(res.status === 422 ? "질문은 2자에서 200자 사이로 적어 주세요." : "서버에서 오류가 났습니다. 잠시 뒤 다시 시도해 주세요.");
     show(await res.json());
   } catch (e) {
@@ -506,8 +498,7 @@ if (EMBED) {
   new ResizeObserver(() => tell("setFrameHeight", {height: document.querySelector("main").offsetHeight + 8})).observe(document.querySelector("main"));
   tell("componentReady", {apiVersion: 1});
 }
-const start = new URLSearchParams(location.search);   // 예: ?q=질문&schema=before
-for (const r of document.querySelectorAll("[name=schema]")) if (r.value === start.get("schema")) r.checked = true;
+const start = new URLSearchParams(location.search);   // 예: ?q=질문
 if (start.get("q")) { $("q").value = start.get("q"); search(); }
 else if (!EMBED) follow(["송강호"]);   // 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
 </script></body></html>

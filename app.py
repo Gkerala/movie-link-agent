@@ -1,7 +1,7 @@
 """데모 서버. 실행: python -m uvicorn app:app --port 8010 뒤 http://127.0.0.1:8010"""
 from itertools import pairwise
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 import networkx as nx
 from fastapi import FastAPI
@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import build_graph as gr
-from agent import ask, info_graph, label, movie_graph
+from agent import ask, label, movie_graph
 
 HERE = Path(__file__).parent
 app = FastAPI(title="영화인 연결 고리")
@@ -17,7 +17,6 @@ app = FastAPI(title="영화인 연결 고리")
 
 class Ask(BaseModel):
     question: str = Field(min_length=2, max_length=200)
-    schema_name: Literal["before", "after", "plus"] = "plus"
     people: list[Annotated[str, Field(min_length=1, max_length=90)]] = Field(default=[], max_length=2)   # 그림에서 고른 사람
 
 
@@ -58,23 +57,21 @@ def picture_one(g: nx.Graph, me: str, result: dict) -> dict:
             "edges": [{"a": a, "b": b} for a, b in edges]}
 
 
-def card(schema: str, n: str) -> dict:
-    """왼쪽 칸에 적을 인물이나 영화 하나의 정보. 상, 장르 등은 그 스키마가 담고 있을 때만 적는다."""
-    g, info = movie_graph(schema), info_graph(schema)
+def card(n: str) -> dict:
+    """왼쪽 칸에 적을 인물이나 영화 하나의 정보."""
+    g = movie_graph("after")
     lines = []
-    if n[0] == "p" and n in g:
+    if n[0] == "p":
         found = gr.around(g, n)
         lines.append(["문서 속 영화", f"{len(found['films'])}편"])
         if found["people"]:
             lines.append(["자주 함께한 사람", ", ".join(f"{label(g, m)}({c}편)" for m, c in found["people"][:3])])
-    for relation in info.graph["relations"]:
-        if relation == "ACTED_IN" or (relation == "DIRECTED" and n[0] == "p"):
-            continue
-        near = [m for m in info[n] if relation in info.edges[n, m]["relations"]]
-        near.sort(key=lambda m: (-len(info.edges[n, m]["evidence"]), m))   # 근거가 많은 것부터
+    if n[0] == "f":
+        near = [m for m in g[n] if "DIRECTED" in g.edges[n, m]["relations"]]
+        near.sort(key=lambda m: (-len(g.edges[n, m]["evidence"]), m))   # 근거가 많은 것부터
         if near:
-            lines.append([gr.ROLE[relation], ", ".join(info.nodes[m]["name"] for m in near)])
-    return {"name": label(info, n), "kind": n[0], "lines": lines}
+            lines.append(["연출", ", ".join(g.nodes[m]["name"] for m in near)])
+    return {"name": label(g, n), "kind": n[0], "lines": lines}
 
 
 @app.get("/")
@@ -84,8 +81,8 @@ def home() -> FileResponse:
 
 @app.post("/api/ask")
 def answer(body: Ask) -> dict:
-    s = ask(body.question.strip(), body.schema_name, body.people)
-    g, result = movie_graph(body.schema_name), s.get("result", {})
+    s = ask(body.question.strip(), people=body.people)
+    g, result = movie_graph("after"), s.get("result", {})
     if s["status"] == "ok" and s["intent"] == "person":
         drawn = picture_one(g, s["ends"][0], result) if result["edges"] else None
     else:
@@ -95,4 +92,4 @@ def answer(body: Ask) -> dict:
     about = [*s.get("ends", []), *(n for n in first if n[0] == "f")]   # 물은 대상과 첫 길의 영화
     return {"status": s["status"], "answer": s["answer"], "answer_by": s["answer_by"], "steps": result.get("steps"),
             "path_count": len(result.get("paths", [])), "more": result.get("more", False), "triples": s.get("triples", []),
-            "picture": drawn, "cards": [card(body.schema_name, n) for n in dict.fromkeys(about)]}
+            "picture": drawn, "cards": [card(n) for n in dict.fromkeys(about)]}
