@@ -378,7 +378,7 @@ function show(d) {
   $("answer").textContent = d.answer; $("meta").textContent = "";
   $("big").textContent = d.steps ? `${d.steps}단계` : d.picture?.center ?? (d.picture ? "길 없음" : "");
   $("big").hidden = !$("big").textContent;
-  if (d.steps) $("meta").textContent = d.more ? `가장 짧은 길이 ${d.path_count}개보다 많아 ${d.path_count}개만 그렸습니다. 굵은 선이 답에 적은 길입니다.` : `가장 짧은 길 ${d.path_count}개를 모두 그렸습니다.${d.path_count > 1 ? " 굵은 선이 답에 적은 길입니다." : ""}`;
+  if (d.steps) $("meta").textContent = d.more ? `가장 짧은 길이 ${d.path_count}개보다 많아 ${d.path_count}개만 그렸습니다. 굵은 선은 그중 문서 근거가 가장 많아 답에 먼저 적은 길이고, 더 가깝거나 중요하다는 뜻은 아닙니다.` : `가장 짧은 길 ${d.path_count}개를 모두 그렸습니다.${d.path_count > 1 ? " 굵은 선은 그중 문서 근거가 가장 많아 답에 먼저 적은 길이고, 더 가깝거나 중요하다는 뜻은 아닙니다." : ""}`;
   if (d.picture) {
     const p = d.picture;
     $("title").textContent = p.center ? "함께한 영화와 사람" : p.joined ? "두 사람이 이어지는 길" : "두 사람의 주변 그래프";

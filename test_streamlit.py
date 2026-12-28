@@ -81,6 +81,22 @@ def test_picking_one_person_is_free_but_two_are_counted(screen):
     assert len(calls) == 2
 
 
+def test_reload_keeps_last_question_and_bad_address_starts_over(screen):
+    at, calls = screen
+    at = ask(at, "황정민")
+    at = at.radio[0].set_value("before").run()
+    url = dict(at.query_params)
+    calls.clear()
+    for params, question, schema in [(url, "황정민", "before"), ({"q": "가", "g": "plus"}, "송강호", "plus"), ({"q": "황정민", "g": "없음"}, "송강호", "plus")]:
+        new = AppTest.from_file("streamlit_app.py", default_timeout=30)
+        for k, v in params.items():
+            new.query_params[k] = v
+        new.run()
+        assert not new.exception and not new.error
+        assert (new.text_input(key="question").value, new.radio[0].value) == (question, schema)
+    assert calls == ["송강호", "송강호"]   # 저장한 답이 있으면 새로고침해도 LLM을 다시 부르지 않는다
+
+
 def test_changing_graph_asks_last_question_again(screen):
     at, calls = screen
     at = ask(at, "질문 하나")

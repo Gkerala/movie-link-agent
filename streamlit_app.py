@@ -103,8 +103,18 @@ def again() -> None:
         st.session_state.update(question=question, people=people, go=True)
 
 
-if "question" not in st.session_state:   # 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
-    st.session_state.update(question="송강호", people=["송강호"], go=True)
+def first_ask() -> app.Ask:
+    """새로고침하면 접속 정보가 사라지므로 주소에 적어 둔 마지막 질문을 읽는다. 없거나 형식이 틀리면 LLM을 부르지 않는 송강호 그래프로 시작한다."""
+    url = st.query_params
+    try:
+        return app.Ask(question=url["q"], people=url.get_all("p"), schema_name=url["g"])
+    except (ValidationError, KeyError):
+        return app.Ask(question="송강호", people=["송강호"], schema_name="plus")
+
+
+if "question" not in st.session_state:
+    start = first_ask()
+    st.session_state.update(question=start.question, people=start.people, schema=start.schema_name, go=True)
 # 패널을 접고 펼치는 기본 버튼은 화살표뿐이고 접는 쪽은 숨어 있어서, 늘 보이게 하고 글자를 붙인다
 st.html("""<style>
 [data-testid=stSidebarCollapseButton]{visibility:visible!important;display:block!important}
@@ -123,7 +133,7 @@ with st.container() if phone else st.sidebar:
     with st.expander("예시 질문"):
         for text in EXAMPLES:
             st.button(text, on_click=pick, args=(text,), width="stretch")
-    schema = st.radio("어느 그래프에서 찾을까요?", SCHEMAS, format_func=SCHEMAS.get, captions=SCHEMA_NOTES, on_change=again)
+    schema = st.radio("어느 그래프에서 찾을까요?", SCHEMAS, format_func=SCHEMAS.get, captions=SCHEMA_NOTES, key="schema", on_change=again)
     beside = st.container()
     st.caption(f"위키백과 문서 80건 안에서만 찾습니다. 넣은 질문은 Anthropic으로 전송되니 개인 정보는 넣지 마세요. 한 번 접속하면 새 질문을 {PER_VISIT}번까지 할 수 있습니다.")
 if go or st.session_state.pop("go", False):
@@ -132,6 +142,7 @@ if go or st.session_state.pop("go", False):
     if len(question) < 2:
         st.error("질문은 2자에서 200자 사이로 적어 주세요.")
         st.stop()
+    st.query_params.from_dict({"q": question, "p": people, "g": schema})
     if len(people) != 1 and not os.environ.get("ANTHROPIC_API_KEY"):
         st.error('API 키가 보이지 않습니다. 앱 설정의 Secrets에 ANTHROPIC_API_KEY = "키" 형식으로 넣어 주세요.')
         st.stop()
