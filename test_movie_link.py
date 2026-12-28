@@ -55,6 +55,16 @@ def test_same_title_far_years_are_two_films():
     assert connect(g, "p:다", "p:라")["steps"] == 1   # 연도 없는 행은 많이 나온 쪽으로
 
 
+def test_year_written_in_quote_beats_more_frequent_year():
+    def said(year, quote):
+        return {"film": "갑", "year": year, "quote": quote, "source": "문서"}
+    # 같은 관계를 두 문서에서 뽑았고, 연도가 적힌 인용문이 뒤 문서의 짐작한 연도에 덮이면 안 된다
+    quoted = {("가", "DIRECTED", "갑"): [said(2016, "2016년 영화 《갑》"), said(2015, "영화 《갑》")],
+              ("나", "ACTED_IN", "갑"): [said(2015, "《갑》에 출연했다")]}
+    g = build([row("가", "갑", "DIRECTED"), row("나", "갑")], quoted, "after")
+    assert g.nodes["f:갑"]["year"] == 2016
+
+
 def test_bridge_person_and_lost_count():
     assert bridges(build(ROWS, {}, "after")) == [("p:나", 1)]
 

@@ -69,7 +69,7 @@ def film_year(row: dict, quoted: dict) -> int | None:
     if row["r"] not in SCHEMAS["after"]:
         return None
     if again := quoted.get((key(row["h"]), row["r"], key(row["t"]))):
-        return again["year"]
+        return again[-1]["year"]
     m = re.match(r"\d{4}", str(row["props"].get("year", "")))
     return int(m[0]) if m else None
 
@@ -82,6 +82,10 @@ def build(rows: list[dict], quoted: dict, schema: str) -> nx.Graph:
     ids = iter(film_ids(films))
     g = nx.Graph(schema=schema, relations=SCHEMAS[schema])
     names, seen_years = defaultdict(Counter), defaultdict(Counter)
+    written_years = defaultdict(Counter)   # 제목마다, 인용문에 숫자로 적힌 연도
+    for k in (k for same in quoted.values() for k in same):
+        if k["year"] and str(k["year"]) in k["quote"]:
+            written_years[key(k["film"])][k["year"]] += 1
     for r, year, has_film in zip(rows, years, is_film):
         film = next(ids) if has_film else None
         if r["r"] not in SCHEMAS[schema]:
@@ -90,20 +94,23 @@ def build(rows: list[dict], quoted: dict, schema: str) -> nx.Graph:
         for n, name in ((h, r["h"]), (t, r["t"])):
             g.add_node(n, kind=n[0])
             names[n][re.sub(r"\s*\([^)]*\)\s*$", "", name).strip() or name] += 1
-        if year:
-            seen_years[film][year] += 1
         if not g.has_edge(h, t):
             g.add_edge(h, t, relations=[], evidence=[])
         edge = g.edges[h, t]
         if r["r"] not in edge["relations"]:
             edge["relations"].append(r["r"])
         again = quoted.get((key(r["h"]), r["r"], key(r["t"])))
+        if year:
+            seen_years[film][year] += 1
         edge["evidence"].append({"relation": r["r"], "source": r["source"], "detail": r["props"],
-                                 "quote": again["quote"] if again else None,
-                                 "quote_source": again["source"] if again else None})
+                                 "quote": again[-1]["quote"] if again else None,
+                                 "quote_source": again[-1]["source"] if again else None})
     for n in g:
         g.nodes[n]["name"] = names[n].most_common(1)[0][0]
-        g.nodes[n]["year"] = seen_years[n].most_common(1)[0][0] if seen_years[n] else None
+        # 연도가 엇갈리면 인용문에 더 자주 적힌 연도를, 같으면 많이 나온 연도를, 그것도 같으면 늦은 연도를 쓴다(개봉은 제작보다 늦다). 멀리 떨어진 연도는 동명 영화라 뺀다
+        seen, written = seen_years[n], written_years[key(g.nodes[n]["name"])]
+        near = {y for y in written if any(abs(y - s) <= YEAR_GAP for s in seen)}
+        g.nodes[n]["year"] = max({*seen, *near}, key=lambda y: (written[y], seen[y], y), default=None)
     return g
 
 
@@ -113,7 +120,10 @@ def load_rows() -> tuple[list[dict], dict]:
         PREBUILT.write_bytes(httpx.get(PREBUILT_URL, timeout=60).raise_for_status().content)
     rows = json.loads(PREBUILT.read_text(encoding="utf-8"))
     kept = json.loads(QUOTED.read_text(encoding="utf-8"))["kept"]
-    return rows, {(key(k["person"]), k["relation"], key(k["film"])): k for k in kept}
+    quoted = defaultdict(list)   # 같은 관계가 여러 문서에 나오므로 모두 남긴다
+    for k in kept:
+        quoted[key(k["person"]), k["relation"], key(k["film"])].append(k)
+    return rows, dict(quoted)
 
 
 def load(schema: str = "after") -> nx.Graph:
