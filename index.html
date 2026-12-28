@@ -419,7 +419,14 @@ for (const text of EXAMPLES) {
 if (EMBED) {
   $("panel").hidden = $("cards").hidden = $("fold").hidden = true;
   document.querySelector("main").style.cssText = "display:block;padding:0 4px 20px";
-  addEventListener("message", e => { if (e.source === window.parent && e.data.type === "streamlit:render") show(e.data.args.result); });
+  let shown = "";   // Streamlit은 결과가 그대로여도 다시 보낸다. 그때 새로 그리면 고정과 확대가 풀린다
+  addEventListener("message", e => {
+    if (e.source !== window.parent || e.data.type !== "streamlit:render") return;
+    const next = JSON.stringify(e.data.args.result);
+    if (next === shown && !busy) return;
+    shown = next;
+    show(e.data.args.result);
+  });
   new ResizeObserver(() => tell("setFrameHeight", {height: document.querySelector("main").offsetHeight + 8})).observe(document.querySelector("main"));
   tell("componentReady", {apiVersion: 1});
 }
