@@ -21,8 +21,7 @@ def screen(monkeypatch):
     calls = []
     monkeypatch.setattr(app, "answer", lambda body: calls.append(body.question) or FAKE)
     at = AppTest.from_file("streamlit_app.py", default_timeout=30).run()
-    assert calls == ["송강호"] and "used" not in at.session_state   # 첫 화면은 횟수를 쓰지 않는다
-    calls.clear()
+    assert not calls and "used" not in at.session_state and not at.exception   # 첫 화면은 전체 그래프라 묻지 않는다
     return at, calls
 
 
@@ -86,14 +85,14 @@ def test_reload_keeps_last_question_and_bad_address_starts_over(screen):
     at = ask(at, "황정민")
     url = dict(at.query_params)
     calls.clear()
-    for params, question in [(url, "황정민"), (url | {"g": ["before"]}, "황정민"), ({"q": "가"}, "송강호")]:   # g는 그래프를 고르던 예전 주소
+    for params, question in [(url, "황정민"), (url | {"g": ["before"]}, "황정민"), ({"q": "가"}, "")]:   # g는 그래프를 고르던 예전 주소
         new = AppTest.from_file("streamlit_app.py", default_timeout=30)
         for k, v in params.items():
             new.query_params[k] = v
         new.run()
         assert not new.exception and not new.error
         assert new.text_input(key="question").value == question and not new.radio
-    assert calls == ["송강호"]   # 저장한 답이 있으면 새로고침해도 LLM을 다시 부르지 않는다
+    assert not calls   # 저장한 답이 있으면 새로고침해도 LLM을 다시 부르지 않는다
 
 
 def test_trail_remembers_each_question_once(screen):
@@ -101,7 +100,18 @@ def test_trail_remembers_each_question_once(screen):
     at = ask(at, "질문 하나")
     at = ask(at, "질문 둘")
     at = ask(at, "질문 둘")
-    assert [t[0] for t in at.session_state["trail"]] == ["송강호", "질문 하나", "질문 둘"]
+    assert [t[0] for t in at.session_state["trail"]] == ["", "질문 하나", "질문 둘"]
+
+
+def test_title_button_goes_home_for_free_and_empty_question_does_not(screen):
+    at, calls = screen
+    at = ask(at, "")
+    assert "2자" in at.error[0].value
+    at = ask(at, "질문 하나")
+    at = at.button(key="home").click().run()
+    assert calls == ["질문 하나"] and not at.error and not at.exception
+    assert at.text_input(key="question").value == "" and "q" not in at.query_params
+    assert [t[0] for t in at.session_state["trail"]] == ["", "질문 하나", ""]
 
 
 def test_choosing_name_from_list_is_free(screen):
@@ -111,7 +121,7 @@ def test_choosing_name_from_list_is_free(screen):
 
 
 def test_panel_holds_input_and_facts_as_plain_text(screen):
-    at, _ = screen
+    at = ask(screen[0], "질문 하나")
     assert at.sidebar.text_input(key="question")
     assert any("&lt;b&gt;공포" in h.proto.body for h in at.sidebar.get("html"))
     assert any("&lt;i&gt;원문" in h.proto.body and "출연" in h.proto.body for h in at.sidebar.get("html"))

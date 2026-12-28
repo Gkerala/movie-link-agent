@@ -36,6 +36,12 @@ h2{font:400 23px/1.3 var(--show);margin:0}[hidden]{display:none!important}
 #zoom input{flex:0 1 165px;padding:5px 12px;font-size:14.5px}#back{max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 svg text{font:14.5px var(--text);fill:var(--ink)}
 svg text.big{font:400 25px var(--show)}svg text.small{font-size:13.5px;fill:var(--dim)}svg text.often{font-weight:600}svg .film text{fill:#fff;font-weight:600;font-size:14px}svg .film text.year{font-weight:400;font-size:12px;fill:#d5d8dd}
+/* 전체 그래프의 글자는 확대해도 화면에서 같은 크기다. --s는 화면 1px에 해당하는 그림 길이 */
+.home text{display:none;font-size:calc(12px*var(--s));stroke-width:calc(4px*var(--s))}.home .often text{display:block;font:400 calc(17px*var(--s)) var(--show)}
+.home .title.often text{font:600 calc(13px*var(--s)) var(--text)}
+.home.far .title.often text{display:none}.home.far .person.often text{font-size:calc(12.5px*var(--s))}
+.home.mid .some text,.home.close text{display:block}.home g[data-n],.home path{transition:none}
+h1 button{all:unset;cursor:pointer}h1 button:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}h1 button:focus-visible{outline:3px solid var(--a)}
 svg g,svg path{transition:opacity .15s}svg.near [data-n]:not(.on){opacity:.13}
 svg g[data-n]{cursor:pointer}.person:hover text,.person:focus text{text-decoration:underline}
 /* 높이를 정해 두어 누를 때마다 그림이 밀리지 않게 한다 */
@@ -51,10 +57,10 @@ svg g[data-n]{cursor:pointer}.person:hover text,.person:focus text{text-decorati
 </head>
 <body><main>
 <div id="panel">
-<h1>영화인 연결 고리</h1>
-<p class="dim">두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다.</p>
+<h1><button type="button" id="home" title="전체 그래프 보기">영화인 연결 고리</button></h1>
+<p class="dim">두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 같은 영화를 함께하면 1단계입니다. 제목을 누르면 전체 그래프로 돌아갑니다. 위키백과 문서 80건 안에서만 찾습니다.</p>
 <form id="form">
-  <input type="text" id="q" maxlength="200" required aria-label="질문" value="송강호와 김민희는 몇 단계로 이어져?">
+  <input type="text" id="q" maxlength="200" required aria-label="질문" placeholder="송강호와 김민희는 몇 단계로 이어져?">
   <button class="go">찾기</button>
 </form>
 <details><summary>예시 질문</summary><div class="examples" id="examples"></div></details>
@@ -133,7 +139,14 @@ function light(root, edges) {
 // 휠·버튼·두 손가락으로 확대하고 끌어서 옮긴다. 그림은 그대로 두고 보이는 범위(viewBox)만 바꾼다
 let view = null, whole = null;   // 지금 보이는 범위, 전체 보기의 범위
 const canvas = () => $("svg").querySelector("svg");
-function look(v) { view = v; canvas().setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`); }
+function look(v) {
+  const root = canvas(), s = v.w / $("svg").clientWidth;
+  root.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+  if (drawn.home && (v.w !== view?.w || !root.style.length)) {   // 확대할수록 이름을 더 보여 준다
+    root.style.setProperty("--s", s); root.classList.toggle("far", s > 5); root.classList.toggle("mid", s < 1.3); root.classList.toggle("close", s < .7);
+  }
+  view = v;
+}
 function fitBox() {   // 그림 상자를 창 아래까지 채운다
   const box = $("svg");
   let room = innerHeight;
@@ -149,7 +162,7 @@ function fitAll() {
 function first() {   // 처음에는 전체를 보여 준다. 휴대폰에서는 글자가 안 보일 만큼 작아지므로 가운데를 읽을 크기로 보여 준다
   fitAll();
   const r = canvas().getBoundingClientRect();
-  if (r.width < 700) zoom(whole.w * .75 / r.width, r.left + r.width / 2, r.top + r.height / 2);
+  if (r.width < 700 && !drawn.home) zoom(whole.w * .75 / r.width, r.left + r.width / 2, r.top + r.height / 2);
 }
 function zoom(by, x, y) {   // x, y(화면 좌표)의 자리는 그대로 두고 키운다
   const r = canvas().getBoundingClientRect(), w = Math.min(whole.w * 1.2, Math.max(260, view.w / by)), k = w / view.w;
@@ -179,7 +192,7 @@ $("zoom").addEventListener("click", e => {
 function frame() {   // 고정한 노드와 이어진 것이 모두 들어오게 맞춘다
   const b = [...canvas().querySelectorAll("g.on")].map(g => g.getBBox()), box = $("svg"), ratio = box.clientWidth / box.clientHeight;
   const x0 = Math.min(...b.map(r => r.x)), x1 = Math.max(...b.map(r => r.x + r.width)), y0 = Math.min(...b.map(r => r.y)), y1 = Math.max(...b.map(r => r.y + r.height));
-  const w = Math.min(whole.w, Math.max(x1 - x0 + 60, (y1 - y0 + 60) * ratio, box.clientWidth * .8)), h = w / ratio;
+  const w = Math.min(whole.w, Math.max(x1 - x0 + 60, (y1 - y0 + 60) * ratio, box.clientWidth * (drawn.home ? .6 : .8))), h = w / ratio;
   look({x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2, w, h});
 }
 const bare = s => s.replace(/[〈〉\s]|\(\d{4}\)$/g, "");
@@ -399,6 +412,27 @@ function drawOne(p) {
   $("svg").replaceChildren(root);
 }
 
+// 자료 전체. 자리는 app.py가 정한다. 이웃이 하나뿐인 노드는 그 이웃을 둘러싼다
+function drawHome(p) {
+  const root = document.createElementNS(NS, "svg"), by = Object.fromEntries(p.nodes.map(n => [n.id, n])), xs = p.nodes.map(n => n.x), ys = p.nodes.map(n => n.y), PAD = 50;
+  const x0 = Math.min(...xs) - PAD, y0 = Math.min(...ys) - PAD, W = Math.max(...xs) + PAD - x0, H = Math.max(...ys) + PAD - y0;
+  root.dataset.size = `0 0 ${W} ${H}`;
+  root.classList.add("home");
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", "문서에 나온 모든 영화인과 영화");
+  for (const {a, b} of p.edges) svg("path", {d: `M${by[a].x - x0} ${by[a].y - y0}L${by[b].x - x0} ${by[b].y - y0}`, fill: "none", "data-n": JSON.stringify([a, b]), stroke: "var(--edge)", "stroke-width": 1.4, "stroke-opacity": .5}, root);
+  for (const n of p.nodes) {
+    const box = person(n, root), x = n.x - x0, y = n.y - y0, isFilm = n.kind === "f", r = Math.min(30, (isFilm ? 4 : 5) + 1.7 * Math.sqrt(n.near - 1) * (isFilm ? 1 : 1.8));
+    box.setAttribute("class", `${isFilm ? "title" : "person"} ${n.near > (isFilm ? 17 : 9) ? "often" : n.near > 2 ? "some" : ""}`);
+    if (!isFilm && n.near < 10) box.setAttribute("tabindex", -1);   // 580명을 Tab으로 다 지나가지 않게 한다. 이름 찾기로는 모두 갈 수 있다
+    svg(isFilm ? "rect" : "circle", {...(isFilm ? {x: x - r, y: y - r, width: 2 * r, height: 2 * r, rx: 1.5} : {cx: x, cy: y, r}), fill: isFilm ? "var(--path)" : "var(--a)", stroke: "var(--card)", "stroke-width": 1.5}, box);
+    svg("text", {x, y: y + r, dy: "1em", "text-anchor": "middle", stroke: "var(--card)", "paint-order": "stroke", "stroke-linejoin": "round"}, box, short(n.label.replace(/\(\d{4}\)$/, "")));
+    svg("title", {}, box, n.label);
+  }
+  light(root, p.edges);
+  $("svg").replaceChildren(root);
+}
+
 function legend(items) {
   $("legend").replaceChildren(...items.map(([shape, color, text]) => {
     const span = document.createElement("span"), mark = document.createElement("i");
@@ -432,19 +466,20 @@ function show(d) {
   busy = false; center = d.picture?.center ?? null;
   $("out").hidden = false; $("graph").hidden = $("proof").hidden = $("menu").hidden = true;
   $("answer").textContent = d.answer; $("meta").textContent = "";
-  $("big").textContent = d.steps ? `${d.steps}단계` : d.picture?.center ?? (d.picture ? "길 없음" : "");
+  $("big").textContent = d.steps ? `${d.steps}단계` : d.picture?.home ? "전체" : d.picture?.center ?? (d.picture ? "길 없음" : "");
   $("big").hidden = !$("big").textContent;
   if (d.steps) $("meta").textContent = d.more ? `가장 짧은 길이 ${d.path_count}개보다 많아 ${d.path_count}개만 그렸습니다. 굵은 선은 그중 문서 근거가 가장 많아 답에 먼저 적은 길이고, 더 가깝거나 중요하다는 뜻은 아닙니다.` : `가장 짧은 길 ${d.path_count}개를 모두 그렸습니다.${d.path_count > 1 ? " 굵은 선은 그중 문서 근거가 가장 많아 답에 먼저 적은 길이고, 더 가깝거나 중요하다는 뜻은 아닙니다." : ""}`;
   if (d.picture) {
     const p = d.picture;
-    $("title").textContent = p.center ? "함께한 영화와 사람" : p.joined ? "두 사람이 이어지는 길" : "두 사람의 주변 그래프";
-    legend(p.center ? [["p", "a", p.center], ["f", "path", "출연·연출한 영화"], ["p", "b", "함께한 사람"]]
+    $("title").textContent = p.home ? "모든 영화인과 영화" : p.center ? "함께한 영화와 사람" : p.joined ? "두 사람이 이어지는 길" : "두 사람의 주변 그래프";
+    legend(p.home ? [["p", "a", "영화인"], ["f", "path", "영화"]] : p.center ? [["p", "a", p.center], ["f", "path", "출연·연출한 영화"], ["p", "b", "함께한 사람"]]
       : [["p", "a", "시작"], ["p", "b", "도착"], ...(p.joined ? [["l", "path", "잇는 길"], ["f", "path", "영화"]] : [])]);
     if (p.center) $("meta").textContent = (p.alone_count ? `영화 ${p.film_count}편 가운데 ${p.alone_count}편은 문서에서 다른 출연자나 감독을 찾지 못해 함께한 사람을 알 수 없습니다. 혼자 만들거나 출연했다는 뜻은 아닙니다. ` : "") + "문서에 있는 영화와 함께한 사람을 모두 그렸습니다. 두 편 이상 함께한 사람은 점이 크고 이름이 굵습니다.";
+    if (p.home) $("meta").textContent = "하나도 빼지 않고 그렸습니다. 이어진 곳이 많을수록 점이 크고, 확대하면 이름이 더 나옵니다. 사람을 누르면 그 사람을 시작점으로 보거나 다른 사람과 이을 수 있습니다.";
     drawn = p;
     $("graph").hidden = false;
     fitBox();
-    (p.center ? drawOne : draw)(p);
+    (p.home ? drawHome : p.center ? drawOne : draw)(p);
     $("names").replaceChildren(...p.nodes.map(n => new Option(n.label, n.label)));
     $("find").value = "";
     now();
@@ -458,9 +493,9 @@ function before(q) {   // 되돌아갈 질문을 버튼에 적는다
   $("back").textContent = $("back").title = `← ${q}`;
 }
 async function search(people = []) {
-  const asked = {q: $("q").value, people}, last = trail.at(-1);
+  const home = !$("q").value, asked = {q: $("q").value, people}, last = trail.at(-1);
   if (JSON.stringify(asked) !== JSON.stringify(last)) trail.push(asked);
-  before(trail.at(-2)?.q);
+  before(trail.length > 1 ? trail.at(-2).q || "전체 그래프" : "");
   busy = true;
   const button = document.querySelector(".go");
   button.disabled = true;
@@ -468,7 +503,7 @@ async function search(people = []) {
   $("out").hidden = false; $("graph").hidden = $("proof").hidden = $("big").hidden = true;
   $("answer").textContent = "길을 찾는 중입니다…"; $("meta").textContent = "";
   try {
-    const res = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
+    const res = await fetch(home ? "/api/home" : "/api/ask", home ? {} : {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({question: $("q").value, people})});
     if (!res.ok) throw new Error(res.status === 422 ? "질문은 2자에서 200자 사이로 적어 주세요." : "서버에서 오류가 났습니다. 잠시 뒤 다시 시도해 주세요.");
     show(await res.json());
@@ -476,6 +511,7 @@ async function search(people = []) {
     $("answer").textContent = e instanceof TypeError ? "서버에 연결하지 못했습니다. 서버가 켜져 있는지 확인해 주세요." : e.message;
   } finally { button.disabled = busy = false; }
 }
+$("home").addEventListener("click", () => { if (!busy) { $("q").value = ""; search(); } });
 $("form").addEventListener("submit", e => { e.preventDefault(); search(); });
 for (const text of EXAMPLES) {
   const b = document.createElement("button");
@@ -500,5 +536,5 @@ if (EMBED) {
 }
 const start = new URLSearchParams(location.search);   // 예: ?q=질문
 if (start.get("q")) { $("q").value = start.get("q"); search(); }
-else if (!EMBED) follow(["송강호"]);   // 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
+else if (!EMBED) search();   // 빈 화면 대신 LLM을 부르지 않는 전체 그래프를 먼저 보여 준다
 </script></body></html>

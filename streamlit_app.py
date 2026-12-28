@@ -72,6 +72,11 @@ def follow() -> None:
         st.session_state.update(question=people[0] if len(people) == 1 else f"{people[0]}, {people[1]} 연결 고리", people=people, go=True)
 
 
+def home() -> None:
+    """전체 그래프로 돌아간다. 빈 질문이 첫 화면을 뜻한다."""
+    st.session_state.update(question="", people=[], go=True)
+
+
 def back() -> None:
     """바로 앞에 본 질문으로 돌아간다. 저장한 답을 쓰므로 LLM을 다시 부르지 않는다."""
     trail = st.session_state.trail
@@ -118,21 +123,23 @@ def proof(triples: list[dict]) -> None:
         st.html(f"<ul style='list-style:none;margin:0;padding:0;font-size:14.5px;line-height:1.5'>{items}</ul>")
 
 
-def first_ask() -> app.Ask:
-    """새로고침하면 접속 정보가 사라지므로 주소에 적어 둔 마지막 질문을 읽는다. 없거나 형식이 틀리면 LLM을 부르지 않는 송강호 그래프로 시작한다."""
+def first_ask() -> tuple[str, list[str]]:
+    """새로고침하면 접속 정보가 사라지므로 주소에 적어 둔 마지막 질문을 읽는다. 없거나 형식이 틀리면 전체 그래프로 시작한다."""
     url = st.query_params
     try:
-        return app.Ask(question=url["q"], people=url.get_all("p"))
+        start = app.Ask(question=url["q"], people=url.get_all("p"))
+        return start.question, start.people
     except (ValidationError, KeyError):
-        return app.Ask(question="송강호", people=["송강호"])
+        return "", []
 
 
 if "question" not in st.session_state:
-    start = first_ask()
-    st.session_state.update(question=start.question, people=start.people, trail=[], go=True)
+    question, people = first_ask()
+    st.session_state.update(question=question, people=people, trail=[], go=True)
 # 패널을 접고 펼치는 기본 버튼은 화살표뿐이고 접는 쪽은 숨어 있어서, 늘 보이게 하고 글자를 붙인다
 st.html("""<style>
 [data-testid=stMainBlockContainer]{padding-top:3.5rem;padding-bottom:1rem}
+.st-key-home button{min-height:0;padding:0;text-align:left}.st-key-home button p{font:400 38px/1.15 "Black Han Sans","Malgun Gothic",sans-serif}.st-key-home button:hover p{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
 [data-testid=stSidebarCollapseButton]{visibility:visible!important;display:block!important}
 [data-testid=stSidebarCollapseButton] button,[data-testid=stExpandSidebarButton]{width:auto!important;padding:4px 10px!important;border:1px solid #8a9099!important;gap:4px}
 [data-testid=stSidebarCollapseButton] button::after{content:"패널 접기";font-size:14.5px}
@@ -141,8 +148,8 @@ st.html("""<style>
 # 휴대폰에서는 옆 패널이 접히거나 결과를 덮으므로 위아래로 놓는다
 phone = "Mobi" in (st.context.headers.get("User-Agent") or "")
 with st.container() if phone else st.sidebar:
-    st.title("영화인 연결 고리", anchor=False)
-    st.write("두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 같은 영화를 함께하면 1단계입니다.")
+    st.button("영화인 연결 고리", key="home", type="tertiary", on_click=home, help="전체 그래프 보기")
+    st.write("두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 같은 영화를 함께하면 1단계입니다. 제목을 누르면 전체 그래프로 돌아갑니다.")
     with st.form("ask", border=False):
         st.text_input("영화인 한 명이나 두 명", key="question", max_chars=200, placeholder=EXAMPLES[0])
         go = st.form_submit_button("찾기", type="primary", width="stretch")
@@ -156,22 +163,23 @@ with st.container() if phone else st.sidebar:
     st.caption(f"위키백과 문서 80건 안에서만 찾습니다. 넣은 질문은 Anthropic으로 전송되니 개인 정보는 넣지 마세요. 한 번 접속하면 새 질문을 {PER_VISIT}번까지 할 수 있습니다.")
 if go or st.session_state.pop("go", False):
     question, people = st.session_state.question.strip(), st.session_state.pop("people", [])
-    if len(question) < 2:
+    at_home = not go and not question   # 찾기를 눌러 빈칸을 보낸 것은 첫 화면이 아니다
+    if len(question) < 2 and not at_home:
         st.error("질문은 2자에서 200자 사이로 적어 주세요.")
         st.stop()
-    st.query_params.from_dict({"q": question, "p": people})
-    if len(people) != 1 and not os.environ.get("ANTHROPIC_API_KEY"):
+    st.query_params.from_dict({} if at_home else {"q": question, "p": people})
+    if len(people) != 1 and not at_home and not os.environ.get("ANTHROPIC_API_KEY"):
         st.error('API 키가 보이지 않습니다. 앱 설정의 Secrets에 ANTHROPIC_API_KEY = "키" 형식으로 넣어 주세요.')
         st.stop()
     with st.spinner("길을 찾는 중입니다."):
-        found = answer(app.Ask(question=question, people=people))
+        found = app.home() if at_home else answer(app.Ask(question=question, people=people))
     if found is None:
         st.error("사용 한도에 도달했습니다. 저장소를 내려받으면 자기 키로 제한 없이 실행할 수 있습니다.")
         st.stop()
     trail = st.session_state.trail
     if not trail or trail[-1] != (question, people):
         trail = st.session_state.trail = [*trail, (question, people)]
-    components.declare_component("graph", path=web_folder((app.HERE / "index.html").read_text(encoding="utf-8")))(result=found, before=trail[-2][0] if len(trail) > 1 else None, key="graph", on_change=follow)
+    components.declare_component("graph", path=web_folder((app.HERE / "index.html").read_text(encoding="utf-8")))(result=found, before=(trail[-2][0] or "전체 그래프") if len(trail) > 1 else None, key="graph", on_change=follow)
     with st.container() if phone else beside:
         proof(found["triples"])
         info(found["cards"])

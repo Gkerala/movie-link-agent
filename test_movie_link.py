@@ -123,6 +123,15 @@ def test_picture_puts_each_person_on_own_side():
     assert sum(e["path"] for e in p["edges"]) == 4 and p["joined"]
 
 
+def test_home_draws_every_node_once_without_overlap():
+    g = agent.movie_graph("after")
+    p = app.home()["picture"]
+    assert {n["id"] for n in p["nodes"]} == set(g) and len(p["nodes"]) == len(g) and len(p["edges"]) == g.number_of_edges()
+    at = sorted((n["x"], n["y"]) for n in p["nodes"])
+    near = [(a, b) for i, a in enumerate(at) for b in at[i + 1:i + 60] if (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 < 14 ** 2]
+    assert not near
+
+
 def test_one_person_is_drawn_with_films_and_partners(monkeypatch):
     use_graph(monkeypatch)
     q = {"intent": "person", "people": ["나"], "avoid_people": [], "avoid_films": [], "status": "ok"}
