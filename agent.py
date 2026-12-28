@@ -25,6 +25,8 @@ MODEL = "claude-opus-5-6"
 SHOWN_PATHS = 3   # 답을 쓸 때 LLM에 보여 주는 길의 수
 MIN_NAME = 3      # 답 검사에서 이보다 짧은 이름은 일반 단어와 겹쳐서 보지 않는다
 
+HOW_TO_ASK = "영화인 두 사람이 어떻게 이어지는지 묻거나 한 사람의 이름을 적어 주세요. 예: 송강호와 김민희는 몇 단계로 이어져? / 송강호"
+
 READ_GUIDE = """영화인 연결 고리 서비스에 들어온 질문을 읽고 표를 채운다. 질문에 답하지 않는다.
 - intent: 두 영화인이 어떻게 이어지는지, 몇 단계인지, 함께한 작품이나 사이에 있는 사람을 물으면 "connect".
   한 사람의 이름만 적었거나, 한 사람의 그래프·관계·함께한 사람을 보여 달라고 하면 "person".
@@ -112,19 +114,23 @@ def triples_of(g, edges) -> list[dict]:
 
 
 def understand(s: State) -> dict:
+    if not s["question"].strip():
+        return {"status": "other", "answer_by": "template", "answer": HOW_TO_ASK}
     try:
         r = client().messages.parse(model=MODEL, max_tokens=2000, system=READ_GUIDE,
                                     output_config={"effort": "low"}, output_format=Question,
                                     messages=[{"role": "user", "content": s["question"]}])
-    except (anthropic.APIError, ValidationError) as e:
+    except (anthropic.AnthropicError, ValidationError) as e:
+        if not isinstance(e, (anthropic.APIError, ValidationError)):   # 요청을 보내기 전에 난 오류. 키를 찾지 못한 경우다
+            return {"status": "error", "answer_by": "template",
+                    "answer": "API 키를 찾지 못했습니다. .env 파일에 ANTHROPIC_API_KEY를 넣고 다시 실행해 주세요."}
         return {"status": "error", "answer_by": "template",
                 "answer": f"질문을 읽는 중 오류가 났습니다({type(e).__name__}). 잠시 뒤 다시 시도해 주세요."}
     q = r.parsed_output if r.stop_reason == "end_turn" else None
     usable = q and ((q.intent, len(q.people)) in {("connect", 2), ("person", 1)}
                     or (q.intent == "fact" and q.subject and q.subject_kind and q.relation))
     if not usable:
-        return {"status": "other", "answer_by": "template",
-                "answer": "영화인 두 사람이 어떻게 이어지는지 묻거나 한 사람의 이름을 적어 주세요. 예: 송강호와 김민희는 몇 단계로 이어져? / 송강호"}
+        return {"status": "other", "answer_by": "template", "answer": HOW_TO_ASK}
     return {"status": "ok", **q.model_dump()}
 
 
@@ -223,7 +229,7 @@ def write(s: State) -> dict:
                                      messages=[{"role": "user", "content": f"[질문] {s['question']}\n[단계] {result['steps']}단계\n[길]\n{lines}"}])
         text = "".join(b.text for b in r.content if b.type == "text").strip()
         problem = answer_problem(g, result, text, tuple(s["avoid"])) if r.stop_reason == "end_turn" else r.stop_reason
-    except anthropic.APIError as e:
+    except anthropic.AnthropicError as e:
         text, problem = "", type(e).__name__
     if problem:
         print("답 검사에서 걸려 정해진 문장으로 바꿈:", problem, file=sys.stderr)

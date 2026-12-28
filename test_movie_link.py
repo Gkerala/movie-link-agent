@@ -1,4 +1,6 @@
 """LLM을 부르지 않는 부분만 검사한다. 실행: pytest -q"""
+import anthropic
+
 import agent
 import app
 from build_graph import bridges, build, connect, find
@@ -163,3 +165,14 @@ def test_every_name_in_the_picture_leads_back_to_the_same_person():
     for schema in ("before", "after"):
         g = agent.movie_graph(schema)
         assert all(find(g, agent.label(g, n), "p") == [n] and len(agent.label(g, n)) <= 90 for n in g if n[0] == "p")
+
+
+def test_missing_key_and_blank_question_get_a_guide_not_a_crash(monkeypatch):
+    use_graph(monkeypatch)
+
+    def no_key():
+        raise anthropic.AnthropicError("no credentials")
+    monkeypatch.setattr(agent, "client", no_key)
+    missing = agent.ask("송강호와 봉준호는 이어져?")
+    assert missing["status"] == "error" and "ANTHROPIC_API_KEY" in missing["answer"]
+    assert agent.ask("   ")["status"] == "other"   # LLM을 부르지 않는다
