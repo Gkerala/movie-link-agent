@@ -25,11 +25,14 @@ svg text{font:14px "Pretendard","Malgun Gothic",sans-serif;fill:var(--ink)}
 svg text.big{font-size:19px;font-weight:700}svg text.small{font-size:12.5px;fill:var(--dim)}
 table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap}
 h2{font-size:17px;margin:0 0 8px}[hidden]{display:none!important}
+.person{cursor:pointer}.person:hover text,.person:focus text{text-decoration:underline}
+#menu{position:absolute;z-index:5;background:var(--card);border:1px solid #8a8880;border-radius:8px;padding:4px;box-shadow:0 6px 20px #0003;display:grid}
+#menu button{border:0;text-align:left;font-size:15px}#menu button:hover,#menu button:focus{background:var(--bg)}
 </style>
 </head>
 <body><main>
 <h1>영화인 연결 고리</h1>
-<p class="dim">두 영화인이 어떤 작품과 사람을 거쳐 이어지는지 보여 줍니다. 같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다.</p>
+<p class="dim">두 영화인이 어떤 작품과 사람을 거쳐 이어지는지 보여 줍니다. 한 사람의 이름만 넣으면 그 사람을 가운데 둔 그래프를 그립니다. 같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다.</p>
 <form id="form">
   <input type="text" id="q" maxlength="200" required aria-label="질문" value="송강호와 김민희는 몇 단계로 이어져?">
   <button class="go">찾기</button>
@@ -40,14 +43,16 @@ h2{font-size:17px;margin:0 0 8px}[hidden]{display:none!important}
 </fieldset>
 <div class="examples" id="examples"></div>
 <section class="card" id="out" hidden aria-live="polite"><p id="answer"></p><p class="dim" id="meta"></p></section>
-<section class="card" id="graph" hidden><h2>두 사람의 그래프가 만나는 곳</h2><div class="scroll" id="svg"></div>
-  <p class="dim">동그라미는 인물, 네모는 영화, 마름모는 상·장르 등입니다. 굵은 선이 두 사람을 잇는 길이고, 옅은 선은 각자의 다른 연결입니다.</p></section>
+<section class="card" id="graph" hidden><h2 id="title"></h2><div class="scroll" id="svg"></div>
+  <p class="dim" id="legend"></p><p class="dim">사람을 누르면 그 사람이 시작점이 됩니다. 오른쪽 버튼(휴대폰은 길게 누르기)을 누르면 연결 고리를 찾습니다.</p>
+  <p id="picked" hidden></p></section>
 <section class="card" id="proof" hidden><h2>조회한 삼중항</h2><div class="scroll"><table>
   <thead><tr><th>출발</th><th>관계</th><th>도착</th><th>근거</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 </main>
+<div id="menu" role="menu" hidden></div>
 <script>
 const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
-const EXAMPLES = ["봉준호랑 박찬욱 사이에는 누가 있어?", "나홍진과 김민희는 몇 단계로 이어지나?", "송강호를 빼고 봉준호와 박찬욱을 이어 줘", "송강호와 고영남은 이어져?", "송강호가 받은 상은 뭐야?"];
+const EXAMPLES = ["봉준호랑 박찬욱 사이에는 누가 있어?", "나홍진과 김민희는 몇 단계로 이어지나?", "송강호를 빼고 봉준호와 박찬욱을 이어 줘", "송강호와 고영남은 이어져?", "송강호가 받은 상은 뭐야?", "송강호"];
 const W = 1160, H = 520, SIDE = 250;
 const RELATION = {DIRECTED:"연출", ACTED_IN:"출연", WON_AWARD:"수상", HAS_GENRE:"장르", HAS_THEME:"소재", SET_IN:"배경", PRODUCED_OR_DISTRIBUTED_BY:"제작·배급"};
 
@@ -80,7 +85,7 @@ function place(p) {
 function draw(p) {
   const root = document.createElementNS(NS, "svg"), at = place(p), ends = [0, p.columns - 1];
   root.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  root.setAttribute("role", "img");
+  root.setAttribute("role", "group");
   root.setAttribute("aria-label", p.nodes.filter(n => n.column !== null).map(n => n.label).join(", "));
   const tone = n => n.side === "left" || n.column === 0 ? "var(--a)" : n.side === "right" || n.column === ends[1] ? "var(--b)" : "var(--path)";
   const byId = Object.fromEntries(p.nodes.map(n => [n.id, n]));
@@ -90,14 +95,97 @@ function draw(p) {
   }
   if (!p.joined) svg("text", {x: W / 2, y: H / 2 + 5, "text-anchor": "middle", class: "small"}, root, "이어지는 길 없음");
   for (const n of p.nodes) {
-    const {x, y} = at[n.id], end = ends.includes(n.column), r = end ? 17 : n.column !== null ? 11 : 6;
+    const box = person(n, root), {x, y} = at[n.id], end = ends.includes(n.column), r = end ? 17 : n.column !== null ? 11 : 6;
     const shape = {fill: tone(n), stroke: "var(--card)", "stroke-width": 2};
-    const mark = n.kind === "p" ? svg("circle", {cx: x, cy: y, r, ...shape}, root)
+    const mark = n.kind === "p" ? svg("circle", {cx: x, cy: y, r, ...shape}, box)
       : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape, ...(n.kind === "f" ? {} : {transform: `rotate(45 ${x} ${y})`})}, root);
     svg("title", {}, mark, n.label);
-    const halo = {stroke: "var(--card)", "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round"};
-    if (n.side) svg("text", {x: x + (n.side === "left" ? -11 : 11), y: y + 4, "text-anchor": n.side === "left" ? "end" : "start", class: "small", ...halo}, root, n.label.replace(/\(\d{4}\)$/, "").replace(/^(.{11}).{2,}$/, "$1…"));
-    else svg("text", {x, y: y + r + (end ? 23 : 18), "text-anchor": "middle", class: end ? "big" : "", ...halo}, root, short(n.label));
+    if (n.side) svg("text", {x: x + (n.side === "left" ? -11 : 11), y: y + 4, "text-anchor": n.side === "left" ? "end" : "start", class: "small", ...HALO}, box, n.label.replace(/\(\d{4}\)$/, "").replace(/^(.{11}).{2,}$/, "$1…"));
+    else svg("text", {x, y: y + r + (end ? 23 : 18), "text-anchor": "middle", class: end ? "big" : "", ...HALO}, box, short(n.label));
+  }
+  $("svg").replaceChildren(root);
+}
+
+const EMBED = window.parent !== window;   // streamlit_app.py 안에서는 결과만 보여 주고, 누른 사람을 알려 준다
+const tell = (type, more = {}) => window.parent.postMessage({isStreamlitMessage: true, type: "streamlit:" + type, ...more}, "*");
+const HALO = {stroke: "var(--card)", "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round"};
+let center = null, picked = null, busy = false;   // center: 지금 시작점, picked: 연결 고리를 찾으려고 골라 둔 사람
+
+function follow(people) {
+  if (busy) return;
+  $("menu").hidden = true;
+  if (people.length === 2) pick(null);
+  if (EMBED) { busy = true; $("answer").textContent = "길을 찾는 중입니다…"; tell("setComponentValue", {value: {people, at: Date.now()}, dataType: "json"}); return; }
+  $("q").value = people.length === 1 ? people[0] : `${people[0]}, ${people[1]} 연결 고리`;
+  search(people);
+}
+function pick(name) {
+  picked = name;
+  $("picked").hidden = !name;
+  $("picked").textContent = name ? `${name} 선택됨. 이제 다른 사람을 오른쪽 버튼으로 눌러 연결 고리를 찾으세요. 시작점을 바꿔도 선택은 남습니다.` : "";
+}
+function openMenu(name, x, y) {
+  const from = [...new Set([picked, center])].filter(n => n && n !== name);
+  const items = from.map(n => [`${n} ↔ ${name} 연결 고리 찾기`, () => follow([n, name])]);
+  items.push(picked === name ? ["선택 취소", () => pick(null)] : [`${name} 선택해 두고 다른 사람과 잇기`, () => pick(name)]);
+  if (name !== center) items.push([`${name} 시작점으로 보기`, () => follow([name])]);
+  const menu = $("menu");
+  menu.replaceChildren(...items.map(([text, run]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = text;
+    b.onclick = () => { menu.hidden = true; run(); };
+    return b;
+  }));
+  menu.hidden = false;
+  menu.style.left = Math.max(0, Math.min(x, document.documentElement.clientWidth - menu.offsetWidth - 8)) + scrollX + "px";
+  menu.style.top = y + scrollY + "px";
+  menu.firstChild.focus({preventScroll: true});
+}
+function person(n, root) {   // 사람은 누를 수 있는 묶음으로, 나머지는 그대로 그린다
+  if (n.kind !== "p") return root;
+  const g = svg("g", {class: "person", tabindex: 0, role: "button", "aria-label": `${n.label} 시작점으로 보기`}, root);
+  g.addEventListener("click", () => follow([n.label]));
+  g.addEventListener("keydown", e => { if (e.key === "Enter") follow([n.label]); });
+  g.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    const box = g.getBoundingClientRect(), mouse = e.clientX || e.clientY;
+    openMenu(n.label, mouse ? e.clientX : box.right, mouse ? e.clientY : box.bottom);
+  });
+  return g;
+}
+document.addEventListener("click", e => { if (!$("menu").contains(e.target)) $("menu").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("menu").hidden = true; });
+
+function drawOne(p) {
+  const H1 = 760, cx = W / 2, cy = H1 / 2, at = {}, root = document.createElementNS(NS, "svg");
+  root.setAttribute("viewBox", `0 0 ${W} ${H1}`);
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", p.nodes.map(n => n.label).join(", "));
+  const put = (list, rx, ry, from) => list.forEach((n, i) => {
+    const t = from + 2 * Math.PI * i / list.length;
+    at[n.id] = {x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t), t};
+  });
+  put(p.nodes.filter(n => n.ring === 0), 0, 0, 0);
+  put(p.nodes.filter(n => n.ring === 1), 255, 190, -Math.PI / 2);
+  const outer = p.nodes.filter(n => n.ring === 2).map(n => {   // 이어진 영화들이 있는 쪽에 놓는다
+    const near = p.edges.filter(e => e.a === n.id).map(e => at[e.b].t);
+    const t = Math.atan2(near.reduce((s, v) => s + Math.sin(v), 0), near.reduce((s, v) => s + Math.cos(v), 0));
+    return {...n, t: t < -Math.PI / 2 ? t + 2 * Math.PI : t};
+  }).sort((a, b) => a.t - b.t);
+  put(outer, 430, 335, -Math.PI / 2);
+  for (const e of p.edges) {
+    const a = at[e.a], b = at[e.b], mine = p.nodes[0].id === e.a;
+    svg("line", {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: mine ? "var(--a)" : "var(--b)", "stroke-width": mine ? 2.5 : 1.3, opacity: mine ? .8 : .5}, root);
+  }
+  for (const n of p.nodes) {
+    const box = person(n, root), {x, y} = at[n.id], r = [20, 9, 9][n.ring], cos = (x - cx) / 430;
+    const shape = {fill: ["var(--a)", "var(--path)", "var(--b)"][n.ring], stroke: "var(--card)", "stroke-width": 2};
+    const mark = n.kind === "p" ? svg("circle", {cx: x, cy: y, r, ...shape}, box)
+      : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape, ...(n.kind === "f" ? {} : {transform: `rotate(45 ${x} ${y})`})}, root);
+    svg("title", {}, mark, n.label);
+    const beside = n.ring === 2 && Math.abs(cos) > .3;
+    svg("text", {x: beside ? x + Math.sign(cos) * 15 : x, y: beside ? y + 5 : n.ring === 2 && y < cy ? y - 15 : y + r + (n.ring ? 16 : 23),
+      "text-anchor": beside ? (cos > 0 ? "start" : "end") : "middle", class: n.ring ? "" : "big", ...HALO}, box, n.ring === 1 ? n.label.replace(/\(\d{4}\)$/, "").replace(/^(.{11}).{2,}$/, "$1…") : short(n.label));
   }
   $("svg").replaceChildren(root);
 }
@@ -112,26 +200,37 @@ function rows(list) {
 }
 
 function show(d) {
-  $("out").hidden = false;
-  $("answer").textContent = d.answer;
+  busy = false; center = d.picture?.center ?? null;
+  $("out").hidden = false; $("graph").hidden = $("proof").hidden = $("menu").hidden = true;
+  $("answer").textContent = d.answer; $("meta").textContent = "";
   if (d.steps) $("meta").textContent = `가장 짧은 길 ${d.path_count}개${d.more ? " 이상" : ""} 가운데 최대 3개를 그렸습니다.`;
-  if (d.picture) { draw(d.picture); $("graph").hidden = false; }
+  if (d.picture) {
+    const p = d.picture, films = p.nodes.filter(n => n.ring === 1 && n.kind === "f").length, people = p.nodes.filter(n => n.ring === 2).length;
+    $("title").textContent = p.center ? `${p.center} 한 사람을 가운데 둔 그래프` : "두 사람의 그래프가 만나는 곳";
+    $("legend").textContent = "동그라미는 인물, 네모는 영화, 마름모는 상·장르 등입니다. " + (p.center
+      ? "가운데가 물은 사람, 안쪽은 그 사람의 영화, 바깥쪽은 그 영화를 함께한 사람입니다."
+      : "굵은 선이 두 사람을 잇는 길이고, 옅은 선은 각자의 다른 연결입니다.");
+    if (p.center) $("meta").textContent = `영화 ${p.film_count}편 가운데 ${films}편, 함께한 사람 ${p.people_count}명 가운데 ${people}명을 그렸습니다. 여러 번 함께한 사람과 그 영화를 먼저 그립니다.`;
+    (p.center ? drawOne : draw)(p);
+    $("graph").hidden = false;
+  }
   if (d.triples.length) { rows(d.triples); $("proof").hidden = false; }
 }
 
-async function search() {
+async function search(people = []) {
+  busy = true;
   const button = document.querySelector(".go");
   button.disabled = true;
   $("out").hidden = false; $("graph").hidden = $("proof").hidden = true;
   $("answer").textContent = "길을 찾는 중입니다…"; $("meta").textContent = "";
   try {
     const res = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question: $("q").value, schema_name: document.querySelector("[name=schema]:checked").value})});
+      body: JSON.stringify({question: $("q").value, people, schema_name: document.querySelector("[name=schema]:checked").value})});
     if (!res.ok) throw new Error(res.status === 422 ? "질문은 2자에서 200자 사이로 적어 주세요." : "서버에서 오류가 났습니다. 잠시 뒤 다시 시도해 주세요.");
     show(await res.json());
   } catch (e) {
     $("answer").textContent = e instanceof TypeError ? "서버에 연결하지 못했습니다. 서버가 켜져 있는지 확인해 주세요." : e.message;
-  } finally { button.disabled = false; }
+  } finally { button.disabled = busy = false; }
 }
 $("form").addEventListener("submit", e => { e.preventDefault(); search(); });
 for (const text of EXAMPLES) {
@@ -140,10 +239,12 @@ for (const text of EXAMPLES) {
   b.onclick = () => { $("q").value = text; if (!document.querySelector(".go").disabled) search(); };
   $("examples").append(b);
 }
-if (typeof RESULT !== "undefined") {   // streamlit_app.py가 결과를 넣어 준 경우에는 결과만 보여 준다
+if (EMBED) {
   for (const e of document.querySelectorAll("h1, h1 + p, form, fieldset, .examples")) e.hidden = true;
   document.querySelector("main").style.padding = "0 4px 20px";
-  show(RESULT);
+  addEventListener("message", e => { if (e.source === window.parent && e.data.type === "streamlit:render") show(e.data.args.result); });
+  new ResizeObserver(() => tell("setFrameHeight", {height: document.querySelector("main").offsetHeight + 8})).observe(document.querySelector("main"));
+  tell("componentReady", {apiVersion: 1});
 }
 const start = new URLSearchParams(location.search);   // 예: ?q=질문&schema=before
 if (start.get("schema") === "before") document.querySelector("[value=before]").checked = true;

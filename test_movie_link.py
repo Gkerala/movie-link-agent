@@ -67,7 +67,8 @@ def test_award_joins_people_only_before_the_change():
 
 
 def use_graph(monkeypatch):
-    monkeypatch.setattr(agent, "movie_graph", lambda schema: build(ROWS, {}, schema))
+    for module in (agent, app):
+        monkeypatch.setattr(module, "movie_graph", lambda schema: build(ROWS, {}, schema))
 
 
 def test_unknown_name_is_not_replaced(monkeypatch):
@@ -100,3 +101,33 @@ def test_picture_puts_each_person_on_own_side():
     assert (at["p:가"], at["p:나"], at["p:다"]) == ((0, None), (2, None), (4, None))
     assert (at["f:정"], at["f:무"]) == ((None, "left"), (None, "right"))
     assert sum(e["path"] for e in p["edges"]) == 4 and p["joined"]
+
+
+def test_one_person_is_drawn_with_films_and_partners(monkeypatch):
+    use_graph(monkeypatch)
+    q = {"intent": "person", "people": ["나"], "avoid_people": [], "avoid_films": [], "status": "ok"}
+    s = q | {"schema": "after"}
+    assert agent.after_lookup(s | agent.lookup(s)) == "around"
+    r = agent.around(s | agent.lookup(s))
+    assert "영화 2편" in r["answer"] and "2명" in r["answer"] and len(r["triples"]) == 4
+    p = app.picture_one(agent.movie_graph("after"), "p:나", r["result"])
+    assert {n["id"]: n["ring"] for n in p["nodes"]} == {"p:나": 0, "f:갑": 1, "f:을": 1, "p:가": 2, "p:다": 2}
+    s = q | {"schema": "after", "people": ["나"], "avoid_people": ["가"]}
+    assert "1명" in agent.around(s | agent.lookup(s))["answer"]
+    s = q | {"schema": "before", "people": ["가"]}
+    r = agent.around(s | agent.lookup(s))
+    assert ("p:가", "a:큰상") in r["result"]["edges"] and "1개" in r["answer"]
+
+
+def test_picked_people_skip_question_reading(monkeypatch):
+    use_graph(monkeypatch)
+    monkeypatch.setattr(agent, "client", lambda: 1 / 0)   # LLM을 부르면 실패한다
+    one = app.answer(app.Ask(question="그림에서 고름", people=["나"]))
+    assert one["status"] == "ok" and one["picture"]["center"] == "나"
+    assert app.answer(app.Ask(question="그림에서 고름", people=["가", "라"]))["status"] == "disconnected"
+
+
+def test_every_name_in_the_picture_leads_back_to_the_same_person():
+    for schema in ("before", "after"):
+        g = agent.movie_graph(schema)
+        assert all(find(g, agent.label(g, n), "p") == [n] and len(agent.label(g, n)) <= 90 for n in g if n[0] == "p")

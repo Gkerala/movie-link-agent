@@ -137,6 +137,16 @@ def connect(g: nx.Graph, a: str, b: str, avoid: tuple[str, ...] = ()) -> dict:
     return {"steps": len(paths[0]) // 2, "paths": paths[:MAX_PATHS], "more": len(paths) > MAX_PATHS}
 
 
+def around(g: nx.Graph, person: str, avoid: tuple[str, ...] = ()) -> dict:
+    """한 사람이 연출·출연한 영화와 그 영화를 함께한 사람. 함께한 영화가 많은 사람과 그 영화가 앞에 온다."""
+    films = [n for n in g[person] if n[0] == "f" and n not in avoid]
+    cast = {f: [n for n in g[f] if n[0] == "p" and n != person and n not in avoid] for f in films}
+    shared = Counter(n for people in cast.values() for n in people)
+    films.sort(key=lambda f: (-sum(shared[n] - 1 for n in cast[f]), -len(cast[f]), f))
+    return {"films": films, "people": sorted(shared.items(), key=lambda x: (-x[1], x[0])),
+            "others": sorted((n for n in g[person] if n[0] not in "pf"), key=lambda n: (-g.degree(n), n))}
+
+
 def bridges(g: nx.Graph) -> list[tuple[str, int]]:
     """빠지면 그래프가 끊기는 인물과, 그때 본체에서 떨어져 나가는 인물 수."""
     out = []

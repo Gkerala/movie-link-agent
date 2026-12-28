@@ -49,3 +49,14 @@ def test_missing_key_shows_guide_and_key_added_later_works(screen, monkeypatch):
     agent.client()
     monkeypatch.setenv("ANTHROPIC_API_KEY", "later")
     assert agent.client().api_key == "later"
+
+
+def test_picking_one_person_is_free_but_two_are_counted(screen):
+    at, calls = screen
+    for people, used in [(["송강호"], 0), (["송강호", "김민희"], 1)]:
+        at.session_state["people"], at.session_state["go"] = people, True
+        at.session_state["question"] = "그림에서 고름"
+        at = at.run()
+        assert not at.exception and not at.error
+        assert (at.session_state["used"] if "used" in at.session_state else 0) == used
+    assert len(calls) == 2
