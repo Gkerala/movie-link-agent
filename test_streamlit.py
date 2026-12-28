@@ -15,7 +15,10 @@ def screen(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     calls = []
     monkeypatch.setattr(app, "answer", lambda body: calls.append(body.question) or FAKE)
-    return AppTest.from_file("streamlit_app.py", default_timeout=30).run(), calls
+    at = AppTest.from_file("streamlit_app.py", default_timeout=30).run()
+    assert calls == ["송강호"] and "used" not in at.session_state   # 첫 화면은 횟수를 쓰지 않는다
+    calls.clear()
+    return at, calls
 
 
 def ask(at, text):
@@ -35,7 +38,7 @@ def test_same_question_is_not_paid_twice_and_limit_stops_calls(screen):
 
 def test_example_button_asks_at_once_and_short_question_is_refused(screen):
     at, calls = screen
-    at = at.button[0].click().run()
+    at = next(b for b in at.button if "몇 단계로 이어져" in b.label).click().run()
     assert calls == ["송강호와 김민희는 몇 단계로 이어져?"]
     at = ask(at, "가")
     assert len(calls) == 1 and "2자" in at.error[0].value
@@ -60,3 +63,10 @@ def test_picking_one_person_is_free_but_two_are_counted(screen):
         assert not at.exception and not at.error
         assert (at.session_state["used"] if "used" in at.session_state else 0) == used
     assert len(calls) == 2
+
+
+def test_changing_graph_asks_last_question_again(screen):
+    at, calls = screen
+    at = ask(at, "질문 하나")
+    at = at.radio[0].set_value("before").run()
+    assert calls == ["질문 하나", "질문 하나"] and not at.exception

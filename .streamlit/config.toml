@@ -1,0 +1,12 @@
+# 화면 색과 글꼴. index.html의 :root 값과 같게 맞춘다
+[theme]
+base = "light"
+primaryColor = "#141414"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f4f6"
+textColor = "#141414"
+borderColor = "#d5d8dd"
+baseRadius = "4px"
+font = "'IBM Plex Sans KR':https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap"
+headingFont = "'Black Han Sans':https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap"
+headingFontWeights = 400

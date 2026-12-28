@@ -71,17 +71,28 @@ def pick(text: str) -> None:
     st.session_state.update(question=text, go=True)
 
 
+def again() -> None:
+    """그래프를 바꾸면 마지막 질문을 새 그래프에서 다시 찾는다."""
+    if "asked" in st.session_state:
+        question, people = st.session_state.asked
+        st.session_state.update(question=question, people=people, go=True)
+
+
 st.title("영화인 연결 고리")
-st.write("두 영화인이 어떤 작품과 사람을 거쳐 이어지는지 보여 줍니다. 한 사람의 이름만 넣으면 그 사람을 가운데 둔 그래프를 그립니다. 그림 속 사람을 누르면 시작점이 바뀌고, 오른쪽 버튼을 누르면 연결 고리를 찾습니다. 영화를 잘 몰라도 길과 원문 근거를 따라가며 볼 수 있습니다. 같은 영화를 함께하면 1단계이고, 위키백과 문서 80건 안에서만 찾습니다.")
-st.caption(f"넣은 질문은 Anthropic으로 전송됩니다. 개인 정보는 넣지 마세요. 한 번 접속하면 새 질문을 {PER_VISIT}번까지 할 수 있습니다.")
-schema = st.radio("어느 그래프에서 찾을까요?", SCHEMAS, format_func=SCHEMAS.get, horizontal=True)
-for column, text in zip(st.columns(len(EXAMPLES)), EXAMPLES):
-    column.button(text, on_click=pick, args=(text,), width="stretch")
-with st.form("ask"):
-    st.text_input("질문", key="question", max_chars=200, placeholder=EXAMPLES[0])
+st.write("두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 영화를 잘 몰라도 길과 원문 근거를 따라가며 볼 수 있습니다.")
+if "question" not in st.session_state:   # 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
+    st.session_state.update(question="송강호", people=["송강호"], go=True)
+with st.form("ask", border=False), st.container(horizontal=True, vertical_alignment="bottom"):
+    st.text_input("영화인 한 명이나 두 명", key="question", max_chars=200, placeholder=EXAMPLES[0])
     go = st.form_submit_button("찾기", type="primary")
+with st.container(horizontal=True, gap="small"):
+    for text in EXAMPLES:
+        st.button(text, on_click=pick, args=(text,))
+schema = st.radio("어느 그래프에서 찾을까요?", SCHEMAS, format_func=SCHEMAS.get, horizontal=True, on_change=again)
+st.caption(f"같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다. 넣은 질문은 Anthropic으로 전송되니 개인 정보는 넣지 마세요. 한 번 접속하면 새 질문을 {PER_VISIT}번까지 할 수 있습니다.")
 if go or st.session_state.pop("go", False):
     question, people = st.session_state.question.strip(), st.session_state.pop("people", [])
+    st.session_state.asked = (question, people)
     if len(question) < 2:
         st.error("질문은 2자에서 200자 사이로 적어 주세요.")
         st.stop()

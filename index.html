@@ -4,35 +4,48 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>영화인 연결 고리</title>
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
-:root{--bg:#f7f6f3;--card:#fff;--ink:#1d1c1a;--dim:#65635d;--line:#dcdad3;--a:#2a78d6;--b:#c2571a;--path:#1d1c1a}
+/* 색은 네 가지만: 검정(길과 영화), 흰색, 파랑(시작), 빨강(도착). 나머지는 회색 */
+:root{--card:#fff;--soft:#f3f4f6;--ink:#141414;--dim:#565b63;--line:#e1e4e8;--edge:#8a9099;--a:#1f5fbf;--b:#d13f1e;--path:#141414;
+  --show:"Black Han Sans","Malgun Gothic",sans-serif;--text:"IBM Plex Sans KR","Malgun Gothic",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Malgun Gothic",system-ui,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:26px;margin:0 0 4px}p{margin:0}.dim{color:var(--dim);font-size:14px}
-form{display:flex;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
-input[type=text]{flex:1 1 320px;padding:12px 14px;border:1px solid #8a8880;border-radius:8px;font:inherit;background:var(--card)}
-button{font:inherit;border-radius:8px;border:1px solid #8a8880;background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
-button.go{background:var(--ink);color:#fff;border-color:var(--ink);padding:12px 22px}
+body{margin:0;background:var(--card);color:var(--ink);font:16px/1.6 var(--text)}
+main{max-width:1180px;margin:0 auto;padding:36px 20px 60px}
+h1{font:400 44px/1.1 var(--show);margin:0 0 8px}p{margin:0}.dim{color:var(--dim);font-size:14.5px}
+form{display:flex;gap:8px;margin:20px 0 10px;flex-wrap:wrap}
+input[type=text]{flex:1 1 260px;min-width:0;padding:12px 14px;border:1px solid var(--edge);border-radius:4px;font:inherit;background:var(--card);color:var(--ink)}
+button{font:inherit;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--ink);color:#fff;border-color:var(--ink);padding:12px 24px;font-weight:600}
 button:disabled{opacity:.5;cursor:wait}
-:focus-visible{outline:3px solid #2a78d6;outline-offset:2px}
-fieldset{border:0;padding:0;margin:0 0 12px;display:flex;gap:18px;flex-wrap:wrap}
-.examples{display:flex;gap:6px;flex-wrap:wrap}.examples button{font-size:14px;padding:4px 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px}
-#answer{font-size:19px}
-.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:860px;height:auto}
-svg text{font:14px "Pretendard","Malgun Gothic",sans-serif;fill:var(--ink)}
-svg text.big{font-size:19px;font-weight:700}svg text.small{font-size:12.5px;fill:var(--dim)}
-table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap}
-h2{font-size:17px;margin:0 0 8px}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+fieldset{border:0;padding:0;margin:14px 0 0;display:flex;gap:4px 18px;flex-wrap:wrap}input[type=radio]{accent-color:var(--ink)}
+.examples{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}.examples button{font-size:14px;padding:4px 10px}
+section{margin-top:36px}
+#out{display:flex;gap:8px 28px;align-items:center;flex-wrap:wrap}#out>div{flex:1 1 320px}
+#big{font:400 76px/1 var(--show);white-space:nowrap}
+#answer{font-size:19px;max-width:44em}
+h2{font:400 23px/1.3 var(--show);margin:0 0 8px}[hidden]{display:none!important}
+#legend{display:flex;gap:4px 20px;flex-wrap:wrap;font-size:14.5px}#legend span{display:flex;align-items:center;gap:7px}
+#legend i{width:14px;height:14px;background:var(--c)}#legend .p{border-radius:50%}#legend .f{width:24px}#legend .o{width:11px;height:11px;transform:rotate(45deg)}#legend .l{width:26px;height:5px}
+.scroll{overflow-x:auto;margin:8px 0}svg{display:block;width:100%;min-width:860px;height:auto}
+svg text{font:14.5px var(--text);fill:var(--ink)}
+svg text.big{font:400 25px var(--show)}svg text.small{font-size:13.5px;fill:var(--dim)}svg .film text{fill:#fff;font-weight:600;font-size:14px}svg .film text.year{font-weight:400;font-size:12px;fill:#d5d8dd}
+svg g,svg path{transition:opacity .15s}svg.near [data-n]:not(.on){opacity:.13}
 .person{cursor:pointer}.person:hover text,.person:focus text{text-decoration:underline}
-#menu{position:absolute;z-index:5;background:var(--card);border:1px solid #8a8880;border-radius:8px;padding:4px;box-shadow:0 6px 20px #0003;display:grid}
-#menu button{border:0;text-align:left;font-size:15px}#menu button:hover,#menu button:focus{background:var(--bg)}
+#picked{background:var(--soft);padding:10px 14px;border-radius:4px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:400;font-size:14px;color:var(--dim)}th,td{text-align:left;padding:10px 18px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}td:nth-child(-n+3){font-weight:600}td:first-child{white-space:nowrap}
+#menu{position:absolute;z-index:5;background:var(--card);border:1px solid var(--ink);border-radius:4px;padding:4px;box-shadow:0 8px 24px #0002;display:grid}
+#menu button{border:0;text-align:left;font-size:15px}#menu button:hover,#menu button:focus{background:var(--soft)}
+@media(max-width:640px){#big{font-size:56px}h1{font-size:36px}thead{display:none}tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}td{display:inline;border:0;padding:0 8px 0 0}td:last-child{display:block;padding-top:4px}}
+@media(prefers-reduced-motion:reduce){svg g,svg path{transition:none}}
 </style>
 </head>
 <body><main>
 <h1>영화인 연결 고리</h1>
-<p class="dim">두 영화인이 어떤 작품과 사람을 거쳐 이어지는지 보여 줍니다. 한 사람의 이름만 넣으면 그 사람을 가운데 둔 그래프를 그립니다. 같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다.</p>
+<p class="dim">두 영화인이 어떤 영화와 사람을 거쳐 이어지는지 찾습니다. 같은 영화를 함께하면 1단계입니다. 위키백과 문서 80건 안에서만 찾습니다.</p>
 <form id="form">
   <input type="text" id="q" maxlength="200" required aria-label="질문" value="송강호와 김민희는 몇 단계로 이어져?">
   <button class="go">찾기</button>
@@ -42,12 +55,12 @@ h2{font-size:17px;margin:0 0 8px}[hidden]{display:none!important}
   <label><input type="radio" name="schema" value="before"> 바꾸기 전: 상·장르·배경까지</label>
 </fieldset>
 <div class="examples" id="examples"></div>
-<section class="card" id="out" hidden aria-live="polite"><p id="answer"></p><p class="dim" id="meta"></p></section>
-<section class="card" id="graph" hidden><h2 id="title"></h2><div class="scroll" id="svg"></div>
-  <p class="dim" id="legend"></p><p class="dim">사람을 누르면 그 사람이 시작점이 됩니다. 오른쪽 버튼(휴대폰은 길게 누르기)을 누르면 연결 고리를 찾습니다.</p>
+<section id="out" hidden aria-live="polite"><p id="big"></p><div><p id="answer"></p><p class="dim" id="meta"></p></div></section>
+<section id="graph" hidden><h2 id="title"></h2><p id="legend"></p><div class="scroll" id="svg"></div>
+  <p class="dim">사람을 누르면 그 사람이 시작점이 됩니다. 오른쪽 버튼(휴대폰은 길게 누르기)을 누르면 연결 고리를 찾습니다.</p>
   <p id="picked" hidden></p></section>
-<section class="card" id="proof" hidden><h2>조회한 삼중항</h2><div class="scroll"><table>
-  <thead><tr><th>출발</th><th>관계</th><th>도착</th><th>근거</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section id="proof" hidden><h2>근거가 된 원문</h2><div class="scroll"><table>
+  <thead><tr><th>출발</th><th>관계</th><th>도착</th><th>위키백과 원문</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 </main>
 <div id="menu" role="menu" hidden></div>
 <script>
@@ -63,9 +76,40 @@ function svg(tag, attrs, parent, text) {
   parent.append(e);
   return e;
 }
+const wide = (s, size) => [...s].reduce((w, c) => w + (c > "\u1100" ? .93 : .56) * size, 0);   // 글자 폭 어림값
+function fit(s, size, max) {
+  if (wide(s, size) <= max) return s;
+  while (s && wide(s + "…", size) > max) s = s.slice(0, -1);
+  return s.trimEnd() + "…";
+}
+// 영화는 제목을 안에 적은 검은 카드로 그린다
+function film(n, x, y, max, box) {
+  const [, name, year] = n.label.match(/^〈(.*)〉(?:\((\d{4})\))?$/) ?? [, n.label], text = fit(name, 14, max - 20);
+  const w = Math.max(48, wide(text, 14) + 20), h = year ? 44 : 30;
+  svg("rect", {x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 2, fill: "var(--path)", stroke: "var(--card)", "stroke-width": 3}, box);
+  svg("text", {x, y: year ? y - 2 : y + 5, "text-anchor": "middle"}, box, text);
+  if (year) svg("text", {x, y: y + 14, "text-anchor": "middle", class: "year"}, box, year);
+}
+// 올려 둔 노드와 바로 이어진 것만 남기고 흐리게 한다
+function light(root, edges) {
+  const all = [...root.querySelectorAll("[data-n]")];
+  const on = id => {
+    const near = new Set([id, ...edges.filter(e => e.a === id || e.b === id).flatMap(e => [e.a, e.b])]);
+    for (const e of all) { const ids = JSON.parse(e.dataset.n); e.classList.toggle("on", ids.length === 2 ? ids.includes(id) : near.has(ids[0])); }
+    root.classList.add("near");
+  };
+  for (const g of root.querySelectorAll("g[data-n]")) {
+    const id = JSON.parse(g.dataset.n)[0];
+    g.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") on(id); });
+    g.addEventListener("pointerleave", () => root.classList.remove("near"));
+    g.addEventListener("focus", () => { if (g.matches(":focus-visible")) on(id); });
+    g.addEventListener("blur", () => root.classList.remove("near"));
+  }
+}
 const short = s => s.length > 17 ? s.slice(0, 16) + "…" : s;
 
-function place(p) {
+const widthOf = p => Math.max(W, 2 * SIDE + 80 + 97 * (p.columns - 1));   // 길이 길면 그림을 넓힌다
+function place(p, W) {
   const at = {}, x0 = SIDE + 40, x1 = W - SIDE - 40;
   for (let c = 0; c < p.columns; c++) {
     const col = p.nodes.filter(n => n.column === c);
@@ -83,26 +127,31 @@ function place(p) {
 }
 
 function draw(p) {
-  const root = document.createElementNS(NS, "svg"), at = place(p), ends = [0, p.columns - 1];
+  const W = widthOf(p), root = document.createElementNS(NS, "svg"), at = place(p, W), ends = [0, p.columns - 1];
   root.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  root.style.minWidth = `${Math.max(860, W * .64)}px`;
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", p.nodes.filter(n => n.column !== null).map(n => n.label).join(", "));
   const tone = n => n.side === "left" || n.column === 0 ? "var(--a)" : n.side === "right" || n.column === ends[1] ? "var(--b)" : "var(--path)";
   const byId = Object.fromEntries(p.nodes.map(n => [n.id, n]));
   for (const e of [...p.edges].sort((a, b) => a.path - b.path)) {
     const a = at[e.a], b = at[e.b], far = byId[e.b].side ? byId[e.b] : byId[e.a];
-    svg("line", {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: e.path ? "var(--path)" : tone(far), "stroke-width": e.path ? 3 : 1, opacity: e.path ? 1 : .4}, root);
+    svg("path", {d: `M${a.x} ${a.y}C${(a.x + b.x) / 2} ${a.y} ${(a.x + b.x) / 2} ${b.y} ${b.x} ${b.y}`, fill: "none", "data-n": JSON.stringify([e.a, e.b]),
+      stroke: e.path ? "var(--path)" : tone(far), "stroke-width": e.path ? 5 : 1.3, "stroke-opacity": e.path ? 1 : .4}, root);
   }
-  if (!p.joined) svg("text", {x: W / 2, y: H / 2 + 5, "text-anchor": "middle", class: "small"}, root, "이어지는 길 없음");
+  if (!p.joined) svg("text", {x: W / 2, y: H / 2 + 5, "text-anchor": "middle", class: "big"}, root, "이어지는 길 없음");
+  const room = p.columns > 3 ? Math.max(80, 2 * (W - 2 * SIDE - 80) / (p.columns - 1) - 84) : 230;
   for (const n of p.nodes) {
-    const box = person(n, root), {x, y} = at[n.id], end = ends.includes(n.column), r = end ? 17 : n.column !== null ? 11 : 6;
+    const box = person(n, root), {x, y} = at[n.id], end = ends.includes(n.column), r = end ? 30 : n.column !== null ? 14 : 6;
+    if (n.column !== null && n.kind === "f") { film(n, x, y, room, box); svg("title", {}, box, n.label); continue; }
     const shape = {fill: tone(n), stroke: "var(--card)", "stroke-width": 2};
     const mark = n.kind === "p" ? svg("circle", {cx: x, cy: y, r, ...shape}, box)
-      : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape, ...(n.kind === "f" ? {} : {transform: `rotate(45 ${x} ${y})`})}, root);
+      : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape, ...(n.kind === "f" ? {} : {transform: `rotate(45 ${x} ${y})`})}, box);
     svg("title", {}, mark, n.label);
-    if (n.side) svg("text", {x: x + (n.side === "left" ? -11 : 11), y: y + 4, "text-anchor": n.side === "left" ? "end" : "start", class: "small", ...HALO}, box, n.label.replace(/\(\d{4}\)$/, "").replace(/^(.{11}).{2,}$/, "$1…"));
-    else svg("text", {x, y: y + r + (end ? 23 : 18), "text-anchor": "middle", class: end ? "big" : "", ...HALO}, box, short(n.label));
+    if (n.side) svg("text", {x: x + (n.side === "left" ? -11 : 11), y: y + 4, "text-anchor": n.side === "left" ? "end" : "start", class: "small", ...HALO}, box, fit(n.label.replace(/\(\d{4}\)$/, ""), 13.5, (n.side === "left" ? x : W - x) - 18));
+    else svg("text", {x, y: y + r + (end ? 27 : 19), "text-anchor": "middle", class: end ? "big" : "", ...HALO}, box, short(n.label));
   }
+  light(root, p.edges);
   $("svg").replaceChildren(root);
 }
 
@@ -115,7 +164,7 @@ function follow(people) {
   if (busy) return;
   $("menu").hidden = true;
   if (people.length === 2) pick(null);
-  if (EMBED) { busy = true; $("answer").textContent = "길을 찾는 중입니다…"; tell("setComponentValue", {value: {people, at: Date.now()}, dataType: "json"}); return; }
+  if (EMBED) { busy = true; $("big").hidden = true; $("answer").textContent = "길을 찾는 중입니다…"; tell("setComponentValue", {value: {people, at: Date.now()}, dataType: "json"}); return; }
   $("q").value = people.length === 1 ? people[0] : `${people[0]}, ${people[1]} 연결 고리`;
   search(people);
 }
@@ -141,9 +190,10 @@ function openMenu(name, x, y) {
   menu.style.top = y + scrollY + "px";
   menu.firstChild.focus({preventScroll: true});
 }
-function person(n, root) {   // 사람은 누를 수 있는 묶음으로, 나머지는 그대로 그린다
-  if (n.kind !== "p") return root;
-  const g = svg("g", {class: "person", tabindex: 0, role: "button", "aria-label": `${n.label} 시작점으로 보기`}, root);
+function person(n, root) {   // 노드 하나를 묶음으로 만든다. 사람만 누를 수 있다
+  const id = JSON.stringify([n.id]);
+  if (n.kind !== "p") return svg("g", {"data-n": id, class: n.kind === "f" && n.side == null ? "film" : ""}, root);
+  const g = svg("g", {class: "person", "data-n": id, tabindex: 0, role: "button", "aria-label": `${n.label} 시작점으로 보기`}, root);
   g.addEventListener("click", () => follow([n.label]));
   g.addEventListener("keydown", e => { if (e.key === "Enter") follow([n.label]); });
   g.addEventListener("contextmenu", e => {
@@ -166,7 +216,7 @@ function drawOne(p) {
     at[n.id] = {x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t), t};
   });
   put(p.nodes.filter(n => n.ring === 0), 0, 0, 0);
-  put(p.nodes.filter(n => n.ring === 1), 255, 190, -Math.PI / 2);
+  put(p.nodes.filter(n => n.ring === 1), 285, 205, -Math.PI / 2);
   const outer = p.nodes.filter(n => n.ring === 2).map(n => {   // 이어진 영화들이 있는 쪽에 놓는다
     const near = p.edges.filter(e => e.a === n.id).map(e => at[e.b].t);
     const t = Math.atan2(near.reduce((s, v) => s + Math.sin(v), 0), near.reduce((s, v) => s + Math.cos(v), 0));
@@ -175,19 +225,33 @@ function drawOne(p) {
   put(outer, 430, 335, -Math.PI / 2);
   for (const e of p.edges) {
     const a = at[e.a], b = at[e.b], mine = p.nodes[0].id === e.a;
-    svg("line", {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: mine ? "var(--a)" : "var(--b)", "stroke-width": mine ? 2.5 : 1.3, opacity: mine ? .8 : .5}, root);
+    const bend = mine ? 0 : .78;   // 바깥 선은 사람 쪽에서 모였다가 영화로 갈라진다
+    const turn = mine ? {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2} : {x: cx + (a.x - cx) * bend, y: cy + (a.y - cy) * bend};
+    svg("path", {d: `M${a.x} ${a.y}Q${turn.x} ${turn.y} ${b.x} ${b.y}`, fill: "none", "data-n": JSON.stringify([e.a, e.b]),
+      stroke: mine ? "var(--a)" : "var(--b)", "stroke-width": mine ? 4 : 1.5, "stroke-opacity": mine ? 1 : .5}, root);
   }
   for (const n of p.nodes) {
-    const box = person(n, root), {x, y} = at[n.id], r = [20, 9, 9][n.ring], cos = (x - cx) / 430;
+    const box = person(n, root), {x, y} = at[n.id], r = [34, 9, 9][n.ring], cos = (x - cx) / 430;
+    if (n.ring === 1 && n.kind === "f") { film({...n, label: n.label.replace(/\(\d{4}\)$/, "")}, x, y, 150, box); svg("title", {}, box, n.label); continue; }
     const shape = {fill: ["var(--a)", "var(--path)", "var(--b)"][n.ring], stroke: "var(--card)", "stroke-width": 2};
     const mark = n.kind === "p" ? svg("circle", {cx: x, cy: y, r, ...shape}, box)
-      : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape, ...(n.kind === "f" ? {} : {transform: `rotate(45 ${x} ${y})`})}, root);
+      : svg("rect", {x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...shape, ...(n.kind === "f" ? {} : {transform: `rotate(45 ${x} ${y})`})}, box);
     svg("title", {}, mark, n.label);
     const beside = n.ring === 2 && Math.abs(cos) > .3;
-    svg("text", {x: beside ? x + Math.sign(cos) * 15 : x, y: beside ? y + 5 : n.ring === 2 && y < cy ? y - 15 : y + r + (n.ring ? 16 : 23),
+    svg("text", {x: beside ? x + Math.sign(cos) * 15 : x, y: beside ? y + 5 : n.ring === 2 && y < cy ? y - 15 : y + r + (n.ring ? 16 : 27),
       "text-anchor": beside ? (cos > 0 ? "start" : "end") : "middle", class: n.ring ? "" : "big", ...HALO}, box, n.ring === 1 ? n.label.replace(/\(\d{4}\)$/, "").replace(/^(.{11}).{2,}$/, "$1…") : short(n.label));
   }
+  light(root, p.edges);
   $("svg").replaceChildren(root);
+}
+
+function legend(items) {
+  $("legend").replaceChildren(...items.map(([shape, color, text]) => {
+    const span = document.createElement("span"), mark = document.createElement("i");
+    mark.className = shape; mark.style.setProperty("--c", `var(--${color})`);
+    span.append(mark, text);
+    return span;
+  }));
 }
 
 function rows(list) {
@@ -203,16 +267,19 @@ function show(d) {
   busy = false; center = d.picture?.center ?? null;
   $("out").hidden = false; $("graph").hidden = $("proof").hidden = $("menu").hidden = true;
   $("answer").textContent = d.answer; $("meta").textContent = "";
+  $("big").textContent = d.steps ? `${d.steps}단계` : d.picture?.center ?? (d.picture ? "길 없음" : "");
+  $("big").hidden = !$("big").textContent;
   if (d.steps) $("meta").textContent = `가장 짧은 길 ${d.path_count}개${d.more ? " 이상" : ""} 가운데 최대 3개를 그렸습니다.`;
   if (d.picture) {
     const p = d.picture, films = p.nodes.filter(n => n.ring === 1 && n.kind === "f").length, people = p.nodes.filter(n => n.ring === 2).length;
-    $("title").textContent = p.center ? `${p.center} 한 사람을 가운데 둔 그래프` : "두 사람의 그래프가 만나는 곳";
-    $("legend").textContent = "동그라미는 인물, 네모는 영화, 마름모는 상·장르 등입니다. " + (p.center
-      ? "가운데가 물은 사람, 안쪽은 그 사람의 영화, 바깥쪽은 그 영화를 함께한 사람입니다."
-      : "굵은 선이 두 사람을 잇는 길이고, 옅은 선은 각자의 다른 연결입니다.");
+    $("title").textContent = p.center ? "함께한 영화와 사람" : p.joined ? "두 사람이 이어지는 길" : "두 사람의 주변 그래프";
+    const other = p.nodes.some(n => !"pf".includes(n.kind)) ? [["o", "edge", "상·장르 등"]] : [];
+    legend(p.center ? [["p", "a", p.center], ["f", "path", "출연·연출한 영화"], ["p", "b", "함께한 사람"], ...other]
+      : [["p", "a", "시작"], ["p", "b", "도착"], ...(p.joined ? [["l", "path", "잇는 길"], ["f", "path", "영화"]] : []), ...other]);
     if (p.center) $("meta").textContent = `영화 ${p.film_count}편 가운데 ${films}편, 함께한 사람 ${p.people_count}명 가운데 ${people}명을 그렸습니다. 여러 번 함께한 사람과 그 영화를 먼저 그립니다.`;
     (p.center ? drawOne : draw)(p);
     $("graph").hidden = false;
+    $("svg").scrollLeft = ($("svg").scrollWidth - $("svg").clientWidth) / 2;   // 좁은 화면에서는 가운데부터 보여 준다
   }
   if (d.triples.length) { rows(d.triples); $("proof").hidden = false; }
 }
@@ -221,7 +288,7 @@ async function search(people = []) {
   busy = true;
   const button = document.querySelector(".go");
   button.disabled = true;
-  $("out").hidden = false; $("graph").hidden = $("proof").hidden = true;
+  $("out").hidden = false; $("graph").hidden = $("proof").hidden = $("big").hidden = true;
   $("answer").textContent = "길을 찾는 중입니다…"; $("meta").textContent = "";
   try {
     const res = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
@@ -241,7 +308,7 @@ for (const text of EXAMPLES) {
 }
 if (EMBED) {
   for (const e of document.querySelectorAll("h1, h1 + p, form, fieldset, .examples")) e.hidden = true;
-  document.querySelector("main").style.padding = "0 4px 20px";
+  document.querySelector("main").style.padding = "0 4px 20px"; document.querySelector("section").style.marginTop = "8px";
   addEventListener("message", e => { if (e.source === window.parent && e.data.type === "streamlit:render") show(e.data.args.result); });
   new ResizeObserver(() => tell("setFrameHeight", {height: document.querySelector("main").offsetHeight + 8})).observe(document.querySelector("main"));
   tell("componentReady", {apiVersion: 1});
@@ -249,4 +316,5 @@ if (EMBED) {
 const start = new URLSearchParams(location.search);   // 예: ?q=질문&schema=before
 if (start.get("schema") === "before") document.querySelector("[value=before]").checked = true;
 if (start.get("q")) { $("q").value = start.get("q"); search(); }
+else if (!EMBED) follow(["송강호"]);   // 빈 화면 대신 LLM을 부르지 않는 그래프를 먼저 보여 준다
 </script></body></html>
